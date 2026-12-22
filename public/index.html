@@ -287,6 +287,12 @@ input::placeholder{color:#8ba396}select,summary{touch-action:manipulation}
 #simProgress{display:none;position:absolute;inset:0;z-index:45;background:#0c1e16f5;align-items:center;justify-content:center;color:#c5fa75;font-size:clamp(17px,4vw,28px);text-align:center;padding:24px}
 
 #onlineOffer{position:absolute;inset:0;z-index:40;background:#06130ded;display:flex;align-items:center;justify-content:center;padding:12px}#onlineOffer .offerCard{width:min(620px,95%);max-height:95%;overflow:auto;background:#193528;border:1px solid #82aa68;border-radius:16px;padding:18px;color:#eff8e9}#onlineOffer h2{margin:0 0 12px}#onlineOffer .offerTeams{display:grid;grid-template-columns:1fr 1fr;gap:18px}#onlineOffer ol{padding-left:25px;font-size:12px;line-height:1.8}#onlineAcceptBtn{background:#cef389;color:#152414}#keeperPassBar{position:absolute;z-index:12;left:50%;top:112px;transform:translateX(-50%);width:min(360px,90%);background:#102d23ee;padding:8px;border-radius:8px;color:white;font-size:11px}#keeperPassBar{pointer-events:none}#matchmakeBtn{background:#6cadde;color:#102519;flex:1}#onlineLobbyPanel input{display:block;width:100%;box-sizing:border-box;background:#102219;color:#eff8e9;border:1px solid #698466;border-radius:8px;padding:11px;margin:8px 0}#onlineLobbyPanel .menuActions{flex-wrap:wrap}#onlineLobbyPanel .menuActions button{flex:1;min-width:95px}#onlineRooms p{display:block!important;overflow-wrap:anywhere;margin:12px 0 4px}#onlineStatus{display:block!important;font-size:12px!important;line-height:1.5}@media (max-width:560px){#mainViewQuick .menuActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#mainViewQuick #menuStart{grid-column:1/-1}#mainViewQuick .menuActions button{min-width:0;white-space:normal}}
+#game3d,#game3dInfo{display:none;background:none}#wrap.view3d #game3d,#wrap.view3d #game3dInfo{display:block;position:absolute;inset:0;width:100%;height:100%;transform:none;touch-action:none}#wrap.view3d #game{opacity:0;pointer-events:none}
+#wrap.view3d{width:100vw;height:100vh;max-width:none;max-height:none;aspect-ratio:auto;border:0;border-radius:0}#wrap.view3d.cinema3d>#hud,#wrap.view3d.cinema3d>#controls,#wrap.view3d.cinema3d>#touchControls,#wrap.view3d.cinema3d>#liveStrip,#wrap.view3d.cinema3d>#energy,#wrap.view3d.cinema3d>#tacticBar,#wrap.view3d.cinema3d>#message,#wrap.view3d.cinema3d>#simReturn,#wrap.view3d.cinema3d>#leagueMatchBar,#wrap.view3d.pens3d>#touchControls,#wrap.view3d.pens3d>#tacticBar,#wrap.view3d.pens3d>#liveStrip,#wrap.view3d.pens3d>#energy{visibility:hidden}
+@media (pointer:coarse),(max-width:800px){#wrap.view3d{width:100svw;height:100svh}}
+@media (pointer:coarse) and (orientation:portrait),(max-width:800px) and (orientation:portrait){#wrap.view3d{--fieldH:clamp(62svw,calc(100svh - 450px),112svw)}#wrap.view3d #game3d,#wrap.view3d #game3dInfo{top:84px;bottom:auto;height:var(--fieldH)}#wrap.view3d.cinema3d #game3d,#wrap.view3d.cinema3d #game3dInfo{top:0;height:100svh}}
+#wrap.view3d #message{top:21%;font-size:clamp(18px,2.6vw,32px)}#view3dInfo{font-size:12px!important;font-weight:400!important;line-height:1.5;opacity:.85}
+.view3dGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin-top:10px}.view3dGrid label{display:grid;gap:5px;font-size:10px;font-weight:700;letter-spacing:1px;color:#b4cda6}#teamCard .view3dGrid select{width:100%;max-width:none;margin:0;padding:10px;background:#20382a;color:#edf5e5;border:1px solid #6d875b}
 .deviceToggles{flex-wrap:wrap}.achievementList{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}.achievementList li{background:#ffffff0d;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.4}.achievementList li.locked{opacity:.55}.achievementList small{display:block;opacity:.8}#achievementInfo{font-weight:700;color:#ffd76a}#deviceInfo{font-size:12px!important;font-weight:400!important;line-height:1.5;opacity:.85}
 #quickChat{position:absolute;z-index:45;top:112px;right:10px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}#quickChat[hidden]{display:none}#chatToggle{width:40px;height:40px;border-radius:50%;padding:0;font-size:19px}#chatMenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;background:#0c211bf0;padding:7px;border-radius:10px;max-width:min(300px,80vw)}#chatMenu[hidden]{display:none}#chatMenu button{font-size:12px;padding:7px 8px;white-space:normal}#chatToast{position:absolute;z-index:46;top:112px;left:50%;transform:translateX(-50%);background:#0c211bf0;color:#ebffd7;font-size:13px;font-weight:700;padding:7px 12px;border-radius:9px;pointer-events:none;opacity:0;transition:opacity .2s;max-width:70%;text-align:center}#chatToast.show{opacity:1}#onlineResultInfo{font-weight:700;color:#d8fb9b}#leaderboardList{margin:6px 0 0;padding-left:22px;font-size:13px;line-height:1.6}
 #onlineMatchBar{display:none;position:absolute;z-index:9;top:78px;left:50%;transform:translateX(-50%);font-size:11px;background:#0c211bdc;padding:6px 12px;border-radius:8px;max-width:90%;text-align:center;pointer-events:none}
@@ -496,7 +502,8 @@ input::placeholder{color:#8ba396}select,summary{touch-action:manipulation}
       </div><p id="onlineStatus" role="status" aria-live="polite">Host ol, arkadaşının odasına katıl veya rastgele rakip bul. Maçlar 3 dakika.</p>
       <section class="menuSection" id="onlineRankSection"><h3>Profil ve sıralama <span>Rastgele eşleşmeler derecelidir</span></h3><p id="onlineProfileInfo">Profilin bu tarayıcıda anonim olarak tutulur; ilk çevrimiçi maçında oluşur.</p><div class="menuActions"><button id="leaderboardBtn" type="button">Sıralamayı göster</button></div><ol id="leaderboardList" aria-live="polite"></ol></section>
 </section>
-      <section id="mainViewSettings" aria-labelledby="mainTabSettings" hidden><section class="menuSection"><h3>Spiker <span>Ses ve anlatım</span></h3>      <div class="menuActions"><button id="menuCommentaryBtn" aria-pressed="true">Spiker: açık</button><button id="commentaryTestBtn">Sesi dene 🔊</button></div><div class="audioSettingsGrid"><label for="commentaryProfileSelect">ANLATIM TARZI</label><select id="commentaryProfileSelect" aria-label="Spiker anlatım tarzı"><option value="balanced">Dengeli · Maç spikeri</option><option value="passionate">Coşkulu · Tribün heyecanı</option><option value="radio">Tok ses · Radyo anlatımı</option><option value="analyst">Sakin · Analist</option></select><label for="commentaryAllegianceSelect">Spikerin tuttuğu taraf</label><select id="commentaryAllegianceSelect"><option value="neutral">Tarafsız</option><option value="blue">Bizim takım</option><option value="red">Rakip takım</option></select><small id="commentaryAllegianceHint">Tek oyunculuda spikerin desteklediği tarafı seç.</small><label for="commentaryVoiceSelect">SPİKER SESİ</label><select id="commentaryVoiceSelect" aria-label="Spiker sesi"></select><p id="commentaryStatus" role="status">Türkçe sesli anlatım · 3.060 replik varyasyonu</p></div></section><section class="menuSection"><h3>Cihaz <span>Titreşim, ekran ve sürprizler</span></h3><div class="menuActions deviceToggles"><button id="vibrationBtn" type="button" aria-pressed="true">Titreşim: açık</button><button id="wakeLockBtn" type="button" aria-pressed="true">Ekranı açık tut: açık</button><button id="scareBtn" type="button" aria-pressed="true">Maç sonu sürprizi: açık</button></div><p id="deviceInfo">Titreşim ve ekranı açık tutma yalnızca destekleyen telefon/tarayıcılarda çalışır. Maç sonu sürprizi 10 gol farkla kazanınca tam ekran görsel gösterir; kapatılabilir.</p></section><section class="menuSection"><h3>Başarımlar <span id="achievementCount"></span></h3><ul id="achievementList" class="achievementList"></ul></section><section class="menuSection"><h3>Kontroller ve yardım</h3><details id="keyboardSettings" class="helpDetails"><summary>Klavye ve tuş atamaları</summary><p>Bilgisayarda klavyeyle oyna. Bir tuş alanına tıkla, ardından istediğin tuşa bas. Her hareket için iki tuş seçebilirsin. Esc: atamayı iptal et · Delete: seçili atamayı temizle.</p><div class="keyBindingHeading"><span>Hareket</span><span>Birinci tuş</span><span>İkinci tuş</span></div><div id="keyBindingRows"></div><p id="keyBindingStatus" role="status" aria-live="polite"></p><button id="resetKeyBindings" type="button">Varsayılana dön</button></details><details class="helpDetails"><summary>Nasıl oynanır?</summary><p id="keyboardHelp"></p><p>Telefonda sol çubuğu ve sağdaki tuşları kullan. Şut yönünü hareket çubuğuyla belirle. Joystick’i dış kenarda 0,5 saniyeden uzun tutunca otomatik koşarsın. Yavaşlamak için çubuğu merkeze yaklaştır. Pas, ara pas ve orta: basılı tutarak güç biriktir, bırakınca vur. Kısa dokunuşlarda da mesafeye uygun hız kullanılır. Top rakipteyken: PAS → PRES (basılı tut), ŞUT → AYAKTA MÜDAHALE, ORTA → KAYARAK MÜDAHALE, ARA PAS → İKİNCİ PRES (basılı tut). Pres sırasında çubukla yön verebilirsin. İkinci pres en fazla 2,5 saniye sürer. Müdahaleler yalnızca erişilebilen topa işler; kaymayı kaçırınca toparlanmak zaman alır. Kaleciler iki takımda da otomatik çalışır. Oyuncu seçimi pas alıcısına ve topun gidişine göre yapılır. Gamepad: sol analog, A/✕ pas, B/○ şut, Y/△ ara pas, X/□ orta, analog dış kenarda 0,5 saniye: koşu; RT/R2 sprint, LB/L1 oyuncu değiştir.</p><p>Beraberlikte 30 saniye uzatma, ardından zamanlama barıyla penaltılar. Takımlar oyun içi seçim listesidir.</p></details>
+      <section id="mainViewSettings" aria-labelledby="mainTabSettings" hidden><section class="menuSection"><h3>Maç görüntüsü <span>3D oyuncular ve stadyum</span></h3><div class="menuActions deviceToggles"><button id="view3dBtn" type="button" aria-pressed="true">3D maç: açık</button><button id="cinema3dBtn" type="button" aria-pressed="true">Seremoni ve gol tekrarı: açık</button></div><div class="view3dGrid"><label for="camera3dSelect">KAMERA<select id="camera3dSelect"><option value="tv">Yayın</option><option value="close">Yakın</option><option value="wide">Geniş</option></select></label><label for="quality3dSelect">GÖRÜNTÜ KALİTESİ<select id="quality3dSelect"><option value="auto">Otomatik</option><option value="high">Yüksek</option><option value="medium">Orta</option><option value="low">Düşük · en akıcı</option></select></label></div><p id="view3dInfo" role="status"></p></section><section class="menuSection"><h3>Spiker <span>Ses ve anlatım</span></h3>      <div class="menuActions"><button id="menuCommentaryBtn" aria-pressed="true">Spiker: açık</button><button id="commentaryTestBtn">Sesi dene 🔊</button></div><div class="audioSettingsGrid"><label for="commentaryProfileSelect">ANLATIM TARZI</label><select id="commentaryProfileSelect" aria-label="Spiker anlatım tarzı"><option value="balanced">Dengeli · Maç spikeri</option><option value="passionate">Coşkulu · Tribün heyecanı</option><option value="radio">Tok ses · Radyo anlatımı</option><option value="analyst">Sakin · Analist</option></select><label for="commentaryAllegianceSelect">Spikerin tuttuğu taraf</label><select id="commentaryAllegianceSelect"><option value="neutral">Tarafsız</option><option value="blue">Bizim takım</option><option value="red">Rakip takım</option></select><small id="commentaryAllegianceHint">Tek oyunculuda spikerin desteklediği tarafı seç.</small><label for="commentaryVoiceSelect">SPİKER SESİ</label><select id="commentaryVoiceSelect" aria-label="Spiker sesi"></select><p id="commentaryStatus" role="status">Türkçe sesli anlatım · 3.060 replik varyasyonu</p></div></section><section class="menuSection"><h3>Cihaz <span>Titreşim, ekran ve sürprizler</span></h3><div class="menuActions deviceToggles"><button id="vibrationBtn" type="button" aria-pressed="true">Titreşim: açık</button><button id="wakeLockBtn" type="button" aria-pressed="true">Ekranı açık tut: açık</button><button id="scareBtn" type="button" aria-pressed="true">Maç sonu sürprizi: açık</button></div><p id="deviceInfo">Titreşim ve ekranı açık tutma yalnızca destekleyen telefon/tarayıcılarda çalışır. Maç sonu sürprizi 10 gol farkla kazanınca tam ekran görsel gösterir; kapatılabilir.</p></section><section class="menuSection"><h3>Başarımlar <span id="achievementCount"></span></h3><ul id="achievementList" class="achievementList"></ul></section><section class="menuSection"><h3>Kontroller ve yardım</h3><details id="keyboardSettings" class="helpDetails"><summary>Klavye ve tuş atamaları</summary><p>Bilgisayarda klavyeyle oyna. Bir tuş alanına tıkla, ardından istediğin tuşa bas. Her hareket için iki tuş seçebilirsin. Esc: atamayı iptal et · Delete: seçili atamayı temizle.</p><div class="keyBindingHeading"><span>Hareket</span><span>Birinci tuş</span><span>İkinci tuş</span></div><div id="keyBindingRows"></div><p id="keyBindingStatus" role="status" aria-live="polite"></p><button id="resetKeyBindings" type="button">Varsayılana dön</button></details><details class="helpDetails"><summary>Nasıl oynanır?</summary><p id="keyboardHelp"></p><p>Telefonda sol çubuğu ve sağdaki tuşları kullan. Şut yönünü hareket çubuğuyla belirle. Joystick’i dış kenarda 0,5 saniyeden uzun tutunca otomatik koşarsın. Yavaşlamak için çubuğu merkeze yaklaştır. Pas, ara pas ve orta: basılı tutarak güç biriktir, bırakınca vur. Kısa dokunuşlarda da mesafeye uygun hız kullanılır. Top rakipteyken: PAS → PRES (basılı tut), ŞUT → AYAKTA MÜDAHALE, ORTA → KAYARAK MÜDAHALE, ARA PAS → İKİNCİ PRES (basılı tut). Pres sırasında çubukla yön verebilirsin. İkinci pres en fazla 2,5 saniye sürer. Müdahaleler yalnızca erişilebilen topa işler; kaymayı kaçırınca toparlanmak zaman alır. Kaleciler iki takımda da otomatik çalışır. Oyuncu seçimi pas alıcısına ve topun gidişine göre yapılır. Gamepad: sol analog, A/✕ pas, B/○ şut, Y/△ ara pas, X/□ orta, analog dış kenarda 0,5 saniye: koşu; RT/R2 sprint, LB/L1 oyuncu değiştir.</p><p>Beraberlikte 30 saniye uzatma, ardından zamanlama barıyla penaltılar. Takımlar oyun içi seçim listesidir.</p></details>
+      <details class="helpDetails"><summary>3D model kaynağı ve lisans</summary><p>Oyuncu gövdesi, yüz, saç ve kumaş verisi: <a href="http://www.makehumancommunity.org/" target="_blank" rel="noopener">MakeHuman</a> topluluğu, CC0 (kamu malı). 3D motoru: <a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a>, MIT lisansı. Oyuncu görünümleri boy, ten, saç ve sakal bilgisiyle elle hazırlanmış benzetmelerdir; yüz taraması veya fotoğraf kullanılmaz. Oyun EA veya herhangi bir kulüple bağlantılı değildir.</p></details>
       <details class="helpDetails"><summary>Ses kaynağı ve lisans</summary><p>Gömülü erkek ses: Piper tr_TR-dfki-medium modeliyle üretilen sentetik Türkçe konuşma. Kaynak veri: © 2009 DFKI GmbH, <a href="https://github.com/marytts/dfki-ot-data/" target="_blank" rel="noopener">DFKI OT</a>. Ses verileri ve bu oyundaki dönüştürülmüş kayıtlar: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> (atıf, ticari olmayan kullanım, aynı lisansla paylaşım). Kayıtlar sentezlendi, sessizlikleri kısaltıldı ve MP3 biçimine çevrildi.</p></details></section></section>
       <footer class="menuSection" id="offlineDownloadSection"><button type="button" id="offlineDownloadBtn">Çevrim dışı oynamak için HTML indir ↓</button><p id="offlineDownloadStatus" role="status" aria-live="polite">Kadrolar ve gömülü sesler tek dosyada. İndirmek için internet gerekir; dosyayı sonra çevrim dışı açabilirsin.</p></footer>
       </div>
@@ -5956,16 +5963,20 @@ function clearKickInput(){
 
 // During a throw-in/corner/kickoff the user can tap the intended receiver
 // directly on the pitch.  Normal play keeps the canvas tap inert.
-canvas.addEventListener('pointerdown', e=>{
+function pickReceiver(e,in3d){
   const keeper=ball.owner?.team==='blue'&&ball.owner.role==='gk'&&ball.held;
   if(state!=='playing'||!keeper&&(!setPiece||setPiece.team!=='blue'))return;
-  const r=canvas.getBoundingClientRect();
-  const px=(e.clientX-r.left)/r.width*W, py=(e.clientY-r.top)/r.height*H;
   const mates=blue.filter(p=>p!==(keeper?ball.owner:setPiece.taker));
   let target=null,best=52;
-  for(const p of mates){const d=Math.hypot(p.x-px,p.y-py);if(d<best){best=d;target=p;}}
+  if(in3d)target=view3d.api().pick(e.clientX,e.clientY,mates);
+  else{
+   const r=canvas.getBoundingClientRect();
+   const px=(e.clientX-r.left)/r.width*W, py=(e.clientY-r.top)/r.height*H;
+   for(const p of mates){const d=Math.hypot(p.x-px,p.y-py);if(d<best){best=d;target=p;}}
+  }
   if(target){if(keeper){keeperPassTarget=target;updateKeeperPassUI();}else setPiece.target=target;setMessage('#'+target.num+' hedef seçildi',.55);e.preventDefault();}
-});
+}
+canvas.addEventListener('pointerdown',e=>pickReceiver(e,false));
 
 const ball = {
   x: FIELD.cx, y: FIELD.cy, vx:0, vy:0, z:0,vz:0,pickupDelay:0,r:7,
@@ -6121,6 +6132,7 @@ function startGame(){
     if(state==='ready'){
       setupTeams();
       ball.owner=null;ball.lastTouch=null;ball.lastPlayer=null;
+      view3d.matchStart(true);
     }
     state = 'playing';
     activateCommentary();sayCommentary('start',{},6);
@@ -7964,7 +7976,7 @@ function updatePenaltyShootout(dt){
     if(penalty.meter <= 0){ penalty.meter = 0; penalty.meterDir = 1; }
   }else if(penalty.scene && penalty.scene.phase === 'anim'){
     penalty.scene.t += dt;
-    if(penalty.scene.t >= penalty.scene.duration){
+    if(penalty.scene.t >= (view3d.shown ? 2.4 : penalty.scene.duration)){ // 3D: time to see the kick land
       finishPenaltyStage();
     }
   }
@@ -8418,17 +8430,52 @@ function render(){
   drawHints();
 }
 
+// Optional 3D match view (assets/match3d-*.js). It only reads this engine's
+// state; the 2D pitch above stays as the fallback and the light option.
+const view3d={
+ enabled:true,cinema:true,camera:'tv',quality:'auto',since:0,shown:false,holding:false,teams:null,
+ api(){return onlineServer?null:window.MINISAHA_3D||null;},
+ options(){this.api()?.setOptions({camera:this.camera,quality:this.quality,cinema:this.cinema});},
+ load(){const v=this.api();if(!this.enabled||!v?.supported())return;this.options();v.load(document.getElementById('wrap'));},
+ matchStart(intro){this.since=0;this.teams=null;if(this.enabled&&this.api()?.supported()){this.load();this.api().matchStart(intro);this.holding=true;}}, // the first frame is drawn before the first step
+ // Shown for everything after the menu; the menu itself keeps the light view.
+ wanted(){const v=this.api();return !!v&&this.enabled&&!v.failed&&!fastSimulation&&(state!=='ready'||el.teamMenu.style.display==='none');},
+ state(){
+  const team=side=>{const t=getCountry(teamChoice[side]);return {key:t.key,name:t.name,short:t.short,kit:kit(side)};},key=teamChoice.blue+'|'+teamChoice.red;
+  if(this.teams?.id!==key)this.teams={id:key,blue:team('blue'),red:team('red')};
+  const charge=net.active&&net.phase==='playing'&&selected?Object.keys(net.buttonAt).map(kind=>({kind,power:clamp((performance.now()-net.buttonAt[kind])/900,0,1)}))[0]:kickCharge;
+  const phone=innerWidth<=800||matchMedia('(pointer:coarse)').matches,tall=phone&&innerHeight>innerWidth;
+  return {players,ball,selected,supportPresser,setPiece,keeperPassTarget,offsideLine,charge,score,goalPause,matchSize,teams:this.teams,penalty,
+   paused:state==='paused',ended:state==='ended',winner:penaltyResult?.winner||(score.blue>score.red?'blue':score.red>score.blue?'red':null),
+   penalties:!!penalty&&(state==='penalties'||state==='paused'&&pausedFrom==='penalties'),cards:stats.cards.length,clock:minuteMark(),local:!net.active,
+   booked:p=>!!bookings[p.team+':'+p.roster?.id],radar:tall?{w:112,x:8,y:-8}:phone?{w:104,x:'center',y:-36}:{w:176,x:-18,y:-40}};
+ },
+ draw(now){
+  const v=this.api(),wrap=document.getElementById('wrap');let shown=false;this.shown=this.holding=false;
+  if(this.wanted()){
+   if(v.active){wrap.classList.add('view3d');shown=v.render(now,this.state());this.holding=!!shown&&v.holding();}
+   else if(v.supported()){ // models still decoding: local matches wait a moment for them
+    this.load();this.since||=now;this.holding=!net.active&&state==='playing'&&now-this.since<12000;
+    if(this.holding){ctx.fillStyle='#0b1a14';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e8f6dc';ctx.font='900 26px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('3D STADYUM HAZIRLANIYOR…',FIELD.cx,FIELD.cy);return true;}
+   }
+  }
+  this.shown=shown;wrap.classList.toggle('view3d',shown);wrap.classList.toggle('cinema3d',this.holding);wrap.classList.toggle('pens3d',shown&&state==='penalties');
+  return shown;
+ }
+};
+function drawFrame(now){if(!view3d.draw(now))render();}
+
 let fatalError = false;
 let accumulator=0;
 function loop(now){
   syncWakeLock();
-  if(net.active&&!onlineServer){onlineClientFrame(now);last=now;accumulator=0;render();requestAnimationFrame(loop);return;}
+  if(net.active&&!onlineServer){onlineClientFrame(now);last=now;accumulator=0;drawFrame(now);requestAnimationFrame(loop);return;}
   const frame=Math.min(Math.max((now-last)/1000,0),.2);last=now;
-  if(!fastSimulation)accumulator+=frame;else accumulator=0;
+  if(!fastSimulation&&!view3d.holding)accumulator+=frame;else accumulator=0;
   if(!fatalError&&!fastSimulation){
     try{
       while(accumulator>=1/60){updateGame(1/60);accumulator-=1/60;}
-      render();
+      drawFrame(now);
     }catch(err){fatalError=true;accumulator=0;emergencyEnd(err);try{render();}catch(e){}}
   }
   requestAnimationFrame(loop);
@@ -8466,7 +8513,7 @@ function tone(freq,duration,volume=.06){
   }catch(e){}
 }
 function saveSettings(){
-  try{localStorage.setItem('miniSaha.settings.v2',JSON.stringify({blue:teamChoice.blue,red:teamChoice.red,difficulty:el.diff.value,duration:document.getElementById('duration').value,tactic,soundEnabled,commentatorEnabled,commentaryVoiceChoice,embeddedVoiceVersion:1,commentaryProfile,commentaryProfileVoices,commentaryAllegiance,matchSize,formation,formation5,keyBindings,vibrationEnabled,wakeLockEnabled,scareEnabled}));}catch(e){}
+  try{localStorage.setItem('miniSaha.settings.v2',JSON.stringify({blue:teamChoice.blue,red:teamChoice.red,difficulty:el.diff.value,duration:document.getElementById('duration').value,tactic,soundEnabled,commentatorEnabled,commentaryVoiceChoice,embeddedVoiceVersion:1,commentaryProfile,commentaryProfileVoices,commentaryAllegiance,matchSize,formation,formation5,keyBindings,vibrationEnabled,wakeLockEnabled,scareEnabled,view3d:{enabled:view3d.enabled,cinema:view3d.cinema,camera:view3d.camera,quality:view3d.quality}}));}catch(e){}
 }
 function recordMatch(){
   if(historySaved) return;
@@ -8549,6 +8596,7 @@ function initEnhancements(){
       tactic=['balanced','attack','defend'].includes(s.tactic)?s.tactic:'balanced';soundEnabled=s.soundEnabled===true;commentatorEnabled=s.commentatorEnabled!==false;
       if(['neutral','blue','red'].includes(s.commentaryAllegiance))commentaryAllegiance=s.commentaryAllegiance;
       vibrationEnabled=s.vibrationEnabled!==false;wakeLockEnabled=s.wakeLockEnabled!==false;scareEnabled=s.scareEnabled!==false;
+      if(s.view3d&&typeof s.view3d==='object'){view3d.enabled=s.view3d.enabled!==false;view3d.cinema=s.view3d.cinema!==false;if(['tv','close','wide'].includes(s.view3d.camera))view3d.camera=s.view3d.camera;if(['auto','high','medium','low'].includes(s.view3d.quality))view3d.quality=s.view3d.quality;}
       if(COMMENTARY_PROFILES[s.commentaryProfile])commentaryProfile=s.commentaryProfile;
       if(s.commentaryProfileVoices&&typeof s.commentaryProfileVoices==='object')for(const key of Object.keys(COMMENTARY_PROFILES)){const v=s.commentaryProfileVoices[key];if(typeof v==='string'&&(v==='bundled'||v==='male'||v==='auto'||v.startsWith('voice:')))commentaryProfileVoices[key]=v;}
       if(typeof s.commentaryVoiceChoice==='string'&&(s.commentaryVoiceChoice==='bundled'||s.commentaryVoiceChoice==='male'||s.commentaryVoiceChoice==='auto'||s.commentaryVoiceChoice.startsWith('voice:')))commentaryVoiceChoice=s.commentaryVoiceChoice;
@@ -8570,7 +8618,14 @@ function initEnhancements(){
   function soundLabel(){sound.textContent='Efekt: '+(soundEnabled?'açık':'kapalı');sound.setAttribute('aria-pressed',String(soundEnabled));}
   soundLabel();
   sound.addEventListener('click',()=>{soundEnabled=!soundEnabled;soundLabel();saveSettings();tone(440,.08);});
-  const toggles=[['vibrationBtn','Titreşim',()=>vibrationEnabled,v=>{vibrationEnabled=v;if(v)haptic(30);}],['wakeLockBtn','Ekranı açık tut',()=>wakeLockEnabled,v=>{wakeLockEnabled=v;syncWakeLock();}],['scareBtn','Maç sonu sürprizi',()=>scareEnabled,v=>{scareEnabled=v;}]];
+  const toggles=[['vibrationBtn','Titreşim',()=>vibrationEnabled,v=>{vibrationEnabled=v;if(v)haptic(30);}],['wakeLockBtn','Ekranı açık tut',()=>wakeLockEnabled,v=>{wakeLockEnabled=v;syncWakeLock();}],['scareBtn','Maç sonu sürprizi',()=>scareEnabled,v=>{scareEnabled=v;}],['view3dBtn','3D maç',()=>view3d.enabled,v=>{view3d.enabled=v;view3d.load();view3dNote();}],['cinema3dBtn','Seremoni ve gol tekrarı',()=>view3d.cinema,v=>{view3d.cinema=v;view3d.options();}]];
+  function view3dNote(){const v=view3d.api();document.getElementById('view3dInfo').textContent=!v||!v.supported()?'Bu tarayıcı 3D görüntüyü desteklemiyor; maçlar 2D sahada oynanır.':view3d.enabled?'Maçlar gerçek ölçülü 3D oyuncularla oynanır. Telefon ısınırsa veya takılırsa kaliteyi düşür ya da 3D’yi kapat.':'Maçlar klasik 2D sahada oynanır.';}
+  for(const [id,name] of [['camera3dSelect','camera'],['quality3dSelect','quality']]){const box=document.getElementById(id);box.value=view3d[name];box.addEventListener('change',()=>{view3d[name]=box.value;view3d.options();saveSettings();});}
+  // The model scripts sit after this one, so look for them once the page is complete.
+  window.addEventListener('load',()=>{view3dNote();setTimeout(()=>view3d.load(),400);});
+  const skipScene=e=>{if(!view3d.holding||state!=='playing'||e.target?.closest?.('button'))return;view3d.api()?.skip();clearInput();};
+  document.getElementById('wrap').addEventListener('pointerdown',e=>{if(view3d.holding)skipScene(e);else if(e.target?.id==='game3dInfo'){focusGame();pickReceiver(e,true);}});
+  window.addEventListener('keydown',e=>{if(view3d.holding&&!e.repeat&&e.key!=='Escape')skipScene(e);});
   for(const [id,label,get,set] of toggles){const b=document.getElementById(id),show=()=>{b.textContent=label+': '+(get()?'açık':'kapalı');b.setAttribute('aria-pressed',String(get()));};show();b.addEventListener('click',()=>{set(!get());show();saveSettings();});}
   renderAchievements();
   document.addEventListener('visibilitychange',syncWakeLock);
@@ -9514,7 +9569,7 @@ function startOnlineMatch(m){
  net.match=m.match;net.side=m.side;net.phase='playing';net.seq=0;net.queue=[];net.previous='';net.goals=0;net.subSeen=0;net.rematch='';net.resultText='';setOnlineResult('');net.cardsSeen=0;net.foulsSeen=0;net.halfTimeSeen=false;net.blend=null;net.blendReady=false;net.stateAt=0;net.snapshotInterval=33;net.buttonAt={};document.getElementById('onlineOffer').style.display='none';
  matchSize=m.size;formation='433';formation5='5';document.getElementById('duration').value='180';
  teamChoice.blue=m[net.side];teamChoice.red=m[net.side==='blue'?'red':'blue'];populateTeamSelects();fullReset();
- state='playing';el.teamMenu.style.display='none';el.end.style.display='none';document.getElementById('onlineMatchBar').style.display='block';
+ state='playing';view3d.matchStart(false);el.teamMenu.style.display='none';el.end.style.display='none';document.getElementById('onlineMatchBar').style.display='block';
  document.getElementById('quickChat').hidden=false;el.playAgain.disabled=false;
  onlineStatus('Rakip bulundu. Canlı maç başladı!'+(m.ranked?' · Dereceli maç':''));document.getElementById('onlineMatchBar').textContent='ÇEVRİMİÇİ · Sen '+getCountry(teamChoice.blue).name+' · 3 dakika';
  clearInput();activateCommentary();sayCommentary('start',{},6);focusGame();
@@ -9637,6 +9692,8 @@ if(window.navigator?.serviceWorker&&/^https?:$/.test(location.protocol)&&!docume
 
 })();
 </script>
+<script src="assets/players3d-04ca03a7c1.js"></script>
+<script src="assets/match3d-0cb13e2bd0.js"></script>
 <script src="assets/offline-download.js"></script>
 </body>
 </html>

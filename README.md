@@ -67,6 +67,14 @@ Olaylara göre seçilen **3.060 benzersiz replik** vardır. Faul, sarı/kırmız
 
 146 yabancı oyuncu adı için Türkçe okunuş düzeltmeleri vardır; görünen gerçek isimler değişmez. Yeni replikler ve isimler, gömülü sesle aynı **Piper tr_TR-dfki-medium** modeliyle VPS’de üretilir ve MP3 önbelleğine alınır. 3.060 repliğin tümü önceden kaydedilmiş dosyalar değildir; eksik parçalar ilk kullanımda oluşturulur. Ses modeli ayrı işlemde ve tek CPU iş parçacığında çalışır. Telefona Türkçe ses kurulması gerekmez. GitHub Pages veya sunucusuz HTML’de yalnızca önceden gömülü kayıtlar tam çalışır; yeni sesler için çevrimiçi servis gerekir.
 
+### 3D maç görünümü
+
+- Maçlar 3D stadyumda, insan modelli futbolcularla oynanır. Oyuncular gerçek adları, forma numaraları, boyları, ten, saç ve sakal özellikleriyle; takımlar kendi renk ve desenleriyle sahaya çıkar. Fizik, yapay zekâ, kariyer ve çevrimiçi kurallar 2D görünümle aynıdır.
+- Maç öncesi kadro seremonisi, gol sevinci ve iki açılı ağır çekim tekrar vardır; dokunarak veya bir tuşa basarak geçilir. Bu sahnelerde maç saati durur. Çevrimiçi maçta sahne oyunu bekletmediği için gösterilmez.
+- **Ayarlar → Maç görüntüsü:** 3D açık/kapalı, kamera (Yayın, Yakın, Geniş), kalite (Otomatik, Yüksek, Orta, Düşük) ve seremoni/tekrar seçimi. Otomatik kalite kare hızı düşünce çözünürlüğü ve ayrıntıyı azaltır.
+- WebGL2 gerekir (Chrome 103+, Safari 16.4+, Firefox 113+). Desteklenmeyen cihazda oyun kendiliğinden 2D sahada açılır. Modeller ilk açılışta yaklaşık 3,2 MB indirir ve çevrim dışı da çalışır.
+- Yüzler tarama veya fotoğraf değil, elle hazırlanmış benzetmelerdir. Arma ve sponsor logosu yoktur; oyunun EA veya kulüplerle bağlantısı yoktur. Kaynak, lisans ve derleme: [`render3d/README.md`](render3d/README.md). Kontrol: `node tests/view3d.cjs`.
+
 ### Uygulama olarak yükle ve cihaz ayarları
 
 - Site HTTPS üzerinden açılınca tarayıcı menüsünden **Ana ekrana ekle / Uygulamayı yükle** ile tam ekran uygulama gibi açılır (`manifest.webmanifest`, `icons/`). `sw.js` sayfayı ağdan önce dener, içerik özetli kadro/ses dosyalarını önbellekte tutar; ilk açılıştan sonra hızlı maç ve kariyer internetsiz de açılır. Çevrimiçi maç, profil ve yeni spiker sesleri her zaman ağdan gelir. Eski sürümün dosyaları yeni sayfa yüklenince önbellekten silinir.
@@ -133,6 +141,7 @@ Kontrol: `node tests/pronunciation.cjs`. Kayıt metinleri: `audio-source/pronunc
 - `public/index.html`: oyun.
 - `public/sw.js`, `public/manifest.webmanifest`, `public/icons/`: yüklenebilir uygulama ve çevrim dışı önbellek.
 - `server/profiles.cjs`: anonim çevrimiçi profiller, ELO ve sıralama.
+- `public/assets/players3d-*.js`, `public/assets/match3d-*.js`: 3D oyuncu modelleri ve maç çizicisi; kaynağı `render3d/`.
 - `public/assets/voice-*.js`: 1.776 gömülü ses kaydı. Tamamı oyunla birlikte yayımlanmalıdır.
 - `deploy/install.py`: mevcut Debian/Ubuntu Nginx sunucusuna ayrı site kurulumu ve güncelleme.
 - `SHA256SUMS`: yayımlanan dosyaların bütünlük kontrolü.

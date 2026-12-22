@@ -1,0 +1,8 @@
+{
+  "name": "minisaha-render3d",
+  "private": true,
+  "type": "module",
+  "description": "3D match renderer for Mini Saha; built into public/assets/",
+  "scripts": {"build": "node build.mjs"},
+  "devDependencies": {"esbuild": "0.25.0", "meshoptimizer": "0.22.0", "three": "0.172.0"}
+}
