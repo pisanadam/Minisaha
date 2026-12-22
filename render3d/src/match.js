@@ -356,7 +356,7 @@ export class Match3D {
     if (c.kind === 'intro') return this.runIntro(dt, c, S);
     const RUN = 4.3;
     if (c.t < RUN) {
-      this.camSnap = c.t === dt ? this.camSnap : this.camSnap; const sc = c.scorer;
+      const sc = c.scorer;
       for (const a of this.actors.values()) {
         const r = c.runs.get(a), lost = a.team !== c.team && a !== this.referee, inp = {free: true, poses: {}, crouch: 0, yaw: a.anim.yaw, ball: a === sc ? null : {x: sc.x, y: 1.5 * S, z: sc.z}}; let x = a.x, z = a.z;
         if (r) {
@@ -365,7 +365,7 @@ export class Match3D {
           if (a === sc) {
             inp.poses[c.dance === 'airplane' ? 'airplane' : c.t < 1 ? 'point' : 'airplane'] = go ? 1 : 0;
             if (!r.done && (d < 3.4 * S || c.t > 2.1)) { r.done = true; r.vx = Math.sin(a.anim.yaw) * 6 * S; r.vz = Math.cos(a.anim.yaw) * 6 * S; if (c.dance !== 'airplane') a.play(c.dance); else a.play('fistPump'); }
-            if (r.done) { const k = Math.exp(-(r.age = (r.age || 0) + dt) * (c.dance === 'kneeSlide' ? 2 : 6)); x += r.vx * k * dt; z += r.vz * k * dt; if (r.age > .9 && c.dance !== 'kneeSlide' && a.anim.acting !== 'jumpTurn') inp.yaw = 0; }
+            if (r.done) { const act = a.anim.action; if (!act || act.clip.dur - act.t < .4) inp.poses.armsUp = 1; const k = Math.exp(-(r.age = (r.age || 0) + dt) * (c.dance === 'kneeSlide' ? 2 : 6)); x += r.vx * k * dt; z += r.vz * k * dt; if (r.age > .9 && c.dance !== 'kneeSlide' && a.anim.acting !== 'jumpTurn') inp.yaw = 0; }
           } else { inp.poses.armsUp = go ? .9 : 1; if (!go) inp.yaw = Math.atan2(sc.x - a.x, sc.z - a.z); }
         } else if (lost) { inp.poses[a.role === 'gk' || a.seed < .4 ? 'headHands' : 'hips'] = 1; }
         else if (a !== this.referee) { inp.poses.armsUp = 1; const d = Math.hypot(sc.x - a.x, sc.z - a.z), v = 3.2 * S; if (a.role !== 'gk' && d > 9) { x += (sc.x - a.x) / d * v * dt; z += (sc.z - a.z) / d * v * dt; } inp.yaw = Math.atan2(sc.x - a.x, sc.z - a.z); }
