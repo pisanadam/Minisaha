@@ -63,7 +63,7 @@ test('half time pauses play, restores some energy and the other side kicks off',
 test('end screen and mirrored online client show fouls, cards and the sent-off slot',()=>{
  open();run("Math.random=()=>0.05;window.o=red[3];bookings['red:'+o.roster.id]=1;commitFoul(o,blue[4],{});Math.random=window.__rand;window.snap=JSON.parse(JSON.stringify(onlineSnapshot()))");
  run("endMatch()");assert(run("el.statsRows.innerHTML.includes('Kırmızı kart')&&el.statsRows.innerHTML.includes('Faul')"));
- assert(run("document.getElementById('goalTimeline').textContent.includes('KARTLAR')"));
+ assert(run("document.getElementById('goalTimeline').textContent.includes('Kartlar')"));
  run("fullReset();net.side='red';matchSize=11;applyOnlineState(snap)");
  assert.equal(run('blue.length'),10);assert.equal(run('red.length'),11);assert.equal(run("stats.cards[0].team"),'blue');assert.equal(run('stats.blue.red'),1);
  run("net.side='blue';net.active=false");

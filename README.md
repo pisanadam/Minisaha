@@ -67,6 +67,14 @@ Olaylara göre seçilen **3.060 benzersiz replik** vardır. Faul, sarı/kırmız
 
 146 yabancı oyuncu adı için Türkçe okunuş düzeltmeleri vardır; görünen gerçek isimler değişmez. Yeni replikler ve isimler, gömülü sesle aynı **Piper tr_TR-dfki-medium** modeliyle VPS’de üretilir ve MP3 önbelleğine alınır. 3.060 repliğin tümü önceden kaydedilmiş dosyalar değildir; eksik parçalar ilk kullanımda oluşturulur. Ses modeli ayrı işlemde ve tek CPU iş parçacığında çalışır. Telefona Türkçe ses kurulması gerekmez. GitHub Pages veya sunucusuz HTML’de yalnızca önceden gömülü kayıtlar tam çalışır; yeni sesler için çevrimiçi servis gerekir.
 
+### Şut ve koşu temposu
+
+- **Şut tuşunu tutma süresi vuruşu belirler.** Dokunup bırakmak yerden plase, yarıdan biraz fazlası sert ve yükselen şuttur; güç çubuğundaki yeşil bölge en iyi vuruştur. Sonuna kadar (kırmızı) tutulan şut üst direğe gidebilir veya auta çıkabilir.
+- Yukarı/aşağı yön köşeyi seçer; yön verilmezse oyuncu kalecinin açık bıraktığı köşeye vurur. Mesafe, yakındaki rakip, tam hızda koşmak ve kaleye ters durmak isabeti azaltır. Çaprazdan vurulan orta güçteki şut falso alır; savunmacı gövdesiyle şutu kesebilir.
+- Topsuz oyuncular yerindeyse durur, yakındaysa yürür, uzaksa koşar; yalnızca pres yapan, boştaki topa giden ve savunma arkasına kaçan oyuncu tam hıza çıkar. Senin oyuncun joystick tam itiliyken koşar, yaklaşık bir saniye sonra depara kalkar.
+- Kamera son bölgede kaleyi kadraja alır ve şutu sonuna kadar izler.
+- Kontrol: `tests/shooting-tempo.cjs`.
+
 ### 3D maç görünümü
 
 - Maçlar 3D stadyumda, insan modelli futbolcularla oynanır. Oyuncular gerçek adları, forma numaraları, boyları, ten, saç ve sakal özellikleriyle; takımlar kendi renk ve desenleriyle sahaya çıkar. Fizik, yapay zekâ, kariyer ve çevrimiçi kurallar 2D görünümle aynıdır.

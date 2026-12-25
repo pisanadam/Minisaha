@@ -1,7 +1,8 @@
-// Procedural footballer animation: gait curves from running biomechanics plus
-// keyframed football actions. All angles are authored in degrees, anatomically:
-// [flexion, twist, abduction/side bend] per joint.
+// Footballer animation. Running, kicking, braking, jumping and waiting are motion
+// capture (see ../motion); keeper dives, slides and celebrations are keyframed.
+// Authored angles are in degrees, anatomically: [flexion, twist, abduction].
 import {BONE} from './human.js';
+import MOTION from './motion.json';
 
 const D = Math.PI / 180, TAU = Math.PI * 2, N = 72;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
@@ -13,43 +14,36 @@ const SIGN = {};
 for (const k of Object.keys(CH)) SIGN[k] = 'pv s1 s2 s3 nk hd'.includes(k) ? [1, 1, 1] : k[0] === 'k' ? [1, k[1] === 'l' ? 1 : -1, 0] : [-1, k[1] === 'l' ? 1 : -1, k[1] === 'l' ? 1 : -1];
 const swapSide = k => k in ROOT || 'pv s1 s2 s3 nk hd'.includes(k) ? k : k[0] + (k[1] === 'l' ? 'r' : 'l');
 
-// ---- Gaits: samples over one cycle that starts at right foot strike --------
-const GAITS = [
-  {v: 1.35, stance: .60, hip: [27, 24, 14, 3, -7, -11, 2, 20, 30, 31], knee: [4, 16, 14, 8, 7, 22, 50, 60, 38, 10], foot: [0, -5, 3, 8, 10, -8, -16, -4, 2, 3], arm: 17, armC: -2, elbow: 18, elbowA: 8, abd: 9, lean: 2, twist: 5, peak: .9, bob: 0, toe: 14},
-  {v: 3.6, stance: .37, hip: [31, 26, 12, -3, -13, -2, 17, 34, 41, 38], knee: [16, 37, 35, 22, 24, 62, 94, 84, 46, 18], foot: [5, 17, 17, 2, -22, -14, 0, 6, 8, 7], arm: 31, armC: -10, elbow: 78, elbowA: 16, abd: 13, lean: 8, twist: 9, peak: .84, bob: .055, toe: 22},
-  {v: 8.6, stance: .25, hip: [43, 26, 3, -16, -17, 8, 40, 66, 70, 57], knee: [22, 35, 28, 20, 44, 100, 124, 104, 60, 26], foot: [6, 13, 4, -20, -26, -8, 4, 8, 9, 8], arm: 52, armC: -8, elbow: 88, elbowA: 18, abd: 15, lean: 15, twist: 12, peak: .80, bob: .085, toe: 26},
-];
-function curve(a, t) { // periodic Catmull-Rom
-  t = (t - Math.floor(t)) * a.length;
-  const i = t | 0, f = t - i, n = a.length, p0 = a[(i + n - 1) % n], p1 = a[i % n], p2 = a[(i + 1) % n], p3 = a[(i + 2) % n];
-  return p1 + .5 * f * (p2 - p0 + f * (2 * p0 - 5 * p1 + 4 * p2 - p3 + f * (3 * (p1 - p2) + p3 - p0)));
+// ---- Recorded clips: frames x 72 channels, channel 67 is the gap under the feet
+const CLIPS = MOTION;
+function frames(clip) { // decoded on first use
+  const raw = atob(clip.data), f = clip.f = new Float32Array(raw.length / 2);
+  for (let i = 0; i < f.length; i++) { const v = raw.charCodeAt(i * 2) | raw.charCodeAt(i * 2 + 1) << 8; f[i] = (v > 32767 ? v - 65536 : v) / 4000; }
+  return f;
 }
+// Reads a clip at frame t into out; loops wrap, the rest hold their ends.
+function read(out, clip, t, loop, side = 0) {
+  const n = clip.n, f = clip.f || frames(clip); if (loop) { t %= n; if (t < 0) t += n; } else t = clamp(t, 0, n - 1);
+  const i = Math.min(t | 0, n - 1), u = t - i, at = k => (loop ? (k + n) % n : clamp(k, 0, n - 1)) * N, a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2);
+  for (let k = 0; k < N; k++) {
+    const p0 = f[a + k], p1 = f[b + k], p2 = f[c + k], p3 = f[d + k];
+    out[k] = p1 + .5 * u * (p2 - p0 + u * (2 * p0 - 5 * p1 + 4 * p2 - p3 + u * (3 * (p1 - p2) + p3 - p0)));
+  }
+  return side ? flip(out) : out;
+}
+const PAIRS = [[6, 10], [7, 11], [8, 12], [9, 13], [14, 18], [15, 19], [16, 20], [17, 21]];
+function flip(p) { // left and right change places
+  for (const [a, b] of PAIRS) for (let k = 0; k < 3; k++) { const v = p[a * 3 + k]; p[a * 3 + k] = p[b * 3 + k]; p[b * 3 + k] = v; }
+  for (let i = 0; i < 22; i++) { p[i * 3 + 1] *= -1; p[i * 3 + 2] *= -1; }
+  p[66] *= -1; p[70] *= -1; p[71] *= -1; return p;
+}
+const GAITS = [['walk', 1.4], ['jog', 3.1], ['run', 4.2], ['run2', 5.8, .9], ['sprint', 8.8, .9]].map(([name, v, k = 1]) => ({...CLIPS[name], v, stride: CLIPS[name].stride * k}));
 const LEG = {thigh: .50, calf: .485, ankle: .098, toe: .24, heel: .07}; // model metres (1.96 m tall)
-// Ground covered per cycle, so planted feet do not skate.
-for (const g of GAITS) {
-  const at = t => { const h = curve(g.hip, t) * D, k = curve(g.knee, t) * D; return LEG.thigh * Math.sin(h) + LEG.calf * Math.sin(h - k); };
-  g.stride = (at(0) - at(g.stance)) / g.stance * 1.04;
-}
-
 // ---- Football actions ------------------------------------------------------
 // Times in seconds. Everything is written for the right foot and mirrored.
 const ACTIONS = {
-  shoot: {dur: .62, in: .035, out: .26, contact: .10, keys: [
-    [0, {hr: [-32, 0, 8], kr: 82, fr: -30, hl: [20, 0, 4], kl: 26, fl: 6, s1: [-3, 8, 0], s3: [-7, 16, 0], al: [35, 0, 62], el: 30, ar: [-42, 0, 38], er: 34, nk: [14, -10, 0], y: -.05, p: -6}],
-    [.10, {hr: [26, 0, 6], kr: 24, fr: -38, hl: [2, 0, 5], kl: 22, fl: 14, s1: [6, -4, 0], s3: [8, -10, 0], al: [-14, 0, 60], el: 24, ar: [12, 0, 48], er: 40, nk: [16, 4, 0], y: -.045, p: -3}],
-    [.21, {hr: [82, 0, -6], kr: 9, fr: -34, hl: [-8, 0, 4], kl: 12, fl: -14, s1: [12, -8, 0], s3: [14, -20, 0], al: [-38, 0, 46], el: 22, ar: [44, 0, 40], er: 46, nk: [-8, 12, 0], y: .01, p: -4}],
-    [.36, {hr: [66, 0, -8], kr: 44, fr: -16, hl: [-10, 0, 3], kl: 14, fl: -14, s1: [10, -6, 0], s3: [9, -14, 0], al: [-26, 0, 34], el: 34, ar: [28, 0, 30], er: 54, nk: [-6, 8, 0], y: .015, p: 0}],
-    [.62, {hr: [26, 0, 0], kr: 26, fr: 0, hl: [-6, 0, 3], kl: 16, fl: 0, s1: [6, 0, 0], s3: [5, 0, 0], al: [-8, 0, 16], el: 50, ar: [10, 0, 16], er: 55, nk: [0, 0, 0], y: 0, p: 0}]]},
-  pass: {dur: .42, in: .03, out: .2, contact: .07, keys: [
-    [0, {hr: [-20, -34, 8], kr: 46, fr: 6, hl: [14, 0, 4], kl: 20, fl: 6, s3: [2, 8, 0], al: [18, 0, 36], el: 36, ar: [-22, 0, 24], er: 40, nk: [14, -4, 0], y: -.03}],
-    [.07, {hr: [14, -58, 10], kr: 28, fr: 12, hl: [4, 0, 4], kl: 18, fl: 10, s3: [5, -2, 0], al: [-6, 0, 38], el: 32, ar: [4, 0, 28], er: 40, nk: [16, 0, 0], y: -.03}],
-    [.17, {hr: [42, -48, 6], kr: 16, fr: 10, hl: [-6, 0, 4], kl: 14, fl: -4, s3: [6, -8, 0], al: [-20, 0, 30], el: 34, ar: [20, 0, 26], er: 44, nk: [4, 4, 0], y: -.01}],
-    [.42, {hr: [14, -8, 2], kr: 20, fr: 0, hl: [0, 0, 3], kl: 14, fl: 0, s3: [4, 0, 0], al: [-6, 0, 14], el: 44, ar: [6, 0, 14], er: 46, nk: [0, 0, 0], y: 0}]]},
-  cross: {dur: .60, in: .035, out: .25, contact: .09, keys: [
-    [0, {hr: [-34, -18, 26], kr: 72, fr: -20, hl: [16, 0, 0], kl: 26, fl: 8, s1: [-2, 14, -6], s3: [-4, 22, -8], al: [20, 0, 82], el: 20, ar: [-40, 0, 44], er: 30, nk: [12, -16, 0], y: -.05, r: 8}],
-    [.09, {hr: [20, -36, 24], kr: 24, fr: -22, hl: [2, 0, 0], kl: 24, fl: 12, s1: [4, -4, -8], s3: [6, -8, -10], al: [-16, 0, 78], el: 20, ar: [6, 0, 52], er: 36, nk: [12, 0, 4], y: -.045, r: 12}],
-    [.22, {hr: [66, -20, 2], kr: 12, fr: -24, hl: [-8, 0, 2], kl: 14, fl: -10, s1: [8, -14, -4], s3: [10, -28, -6], al: [-46, 0, 50], el: 24, ar: [38, 0, 40], er: 46, nk: [-6, 20, 0], y: 0, r: 6}],
-    [.60, {hr: [20, 0, 0], kr: 24, fr: 0, hl: [-4, 0, 3], kl: 14, fl: 0, s1: [4, 0, 0], s3: [4, 0, 0], al: [-8, 0, 16], el: 46, ar: [8, 0, 16], er: 50, nk: [0, 0, 0], y: 0, r: 0}]]},
+  shoot: {clip: 'shoot', in: .07, out: .24}, drive: {clip: 'drive', in: .07, out: .24}, cross: {clip: 'cross', in: .07, out: .24}, pass: {clip: 'pass', in: .06, out: .22},
+  brake: {clip: 'brake', in: .16, out: .4},
   poke: {dur: .42, in: .05, out: .2, keys: [
     [0, {hr: [6, -10, 4], kr: 40, hl: [26, 0, 8], kl: 48, y: -.12, s1: [8, 0, 0], s3: [6, 8, 0], al: [20, 0, 44], el: 40, ar: [-20, 0, 40], er: 40}],
     [.12, {hr: [58, -24, 8], kr: 10, fr: 8, hl: [24, 0, 10], kl: 66, fl: 20, y: -.20, s1: [10, 0, 0], s3: [8, -10, 0], al: [-20, 0, 56], el: 34, ar: [26, 0, 44], er: 40}],
@@ -60,12 +54,13 @@ const ACTIONS = {
     [.42, {hr: [62, 0, 2], kr: 4, fr: -16, hl: [44, 0, 30], kl: 118, fl: -20, y: -.86, p: -56, r: 14, s1: [18, 0, 0], s3: [18, 0, 0], nk: [18, 0, 0], al: [-40, 0, 30], el: 10, ar: [36, 0, 64], er: 26}],
     [.72, {hr: [52, 0, 6], kr: 60, fr: 6, hl: [74, 0, 14], kl: 118, fl: 0, y: -.52, p: -6, r: 4, s1: [22, 0, 0], s3: [14, 0, 0], nk: [-6, 0, 0], al: [-20, 0, 34], el: 24, ar: [30, 0, 30], er: 40}],
     [1.02, {hr: [18, 0, 4], kr: 30, fr: 6, hl: [24, 0, 4], kl: 34, fl: 6, y: -.06, p: 4, r: 0, s1: [8, 0, 0], s3: [4, 0, 0], nk: [0, 0, 0], al: [0, 0, 16], el: 40, ar: [0, 0, 16], er: 40}]]},
-  header: {dur: .62, in: .05, out: .2, contact: .12, keys: [
-    [0, {y: .16, s1: [-10, 0, 0], s2: [-10, 0, 0], s3: [-12, 0, 0], nk: [-16, 0, 0], hr: [-18, 0, 6], kr: 48, fr: -30, hl: [-10, 0, 6], kl: 40, fl: -30, al: [50, 0, 50], el: 70, ar: [50, 0, 50], er: 70}],
-    [.12, {y: .36, s1: [10, 0, 0], s2: [10, 0, 0], s3: [12, 0, 0], nk: [18, 0, 0], hr: [10, 0, 6], kr: 26, fr: -30, hl: [16, 0, 6], kl: 30, fl: -30, al: [-30, 0, 46], el: 60, ar: [-30, 0, 46], er: 60}],
-    [.34, {y: .12, s1: [10, 0, 0], s2: [8, 0, 0], s3: [8, 0, 0], nk: [6, 0, 0], hr: [8, 0, 5], kr: 16, fr: -20, hl: [10, 0, 5], kl: 16, fl: -20, al: [-10, 0, 36], el: 50, ar: [-10, 0, 36], er: 50}],
-    [.44, {y: -.14, s1: [12, 0, 0], s2: [6, 0, 0], s3: [6, 0, 0], nk: [-6, 0, 0], hr: [44, 0, 6], kr: 66, fr: 22, hl: [44, 0, 6], kl: 66, fl: 22, al: [0, 0, 34], el: 40, ar: [0, 0, 34], er: 40}],
-    [.62, {y: 0, s1: [3, 0, 0], s2: [2, 0, 0], s3: [2, 0, 0], nk: [0, 0, 0], hr: [6, 0, 4], kr: 12, fr: 6, hl: [6, 0, 4], kl: 12, fl: 6, al: [0, 0, 14], el: 24, ar: [0, 0, 14], er: 24}]]},
+  // The recorded jump with a header on top.
+  header: {clip: 'jump', in: .06, out: .22, contact: .36, keys: [
+    [0, {s1: [2, 0, 0], s2: [0, 0, 0], s3: [0, 0, 0], nk: [-6, 0, 0], al: [20, 0, 30], el: 50, ar: [20, 0, 30], er: 50}],
+    [.26, {s1: [-10, 0, 0], s2: [-10, 0, 0], s3: [-14, 0, 0], nk: [-14, 0, 0], al: [46, 0, 52], el: 64, ar: [46, 0, 52], er: 64}],
+    [.36, {s1: [10, 0, 0], s2: [10, 0, 0], s3: [14, 0, 0], nk: [20, 0, 0], al: [-24, 0, 50], el: 56, ar: [-24, 0, 50], er: 56}],
+    [.58, {s1: [10, 0, 0], s2: [6, 0, 0], s3: [6, 0, 0], nk: [4, 0, 0], al: [-6, 0, 40], el: 44, ar: [-6, 0, 40], er: 44}],
+    [.93, {s1: [3, 0, 0], s2: [2, 0, 0], s3: [2, 0, 0], nk: [0, 0, 0], al: [0, 0, 14], el: 24, ar: [0, 0, 14], er: 24}]]},
   // Keeper dives to the model's right; mirrored for the left.
   dive: {dur: 1.55, in: .06, out: .3, keys: [
     [0, {y: -.16, r: 14, hr: [36, 0, 16], kr: 52, hl: [20, 0, 20], kl: 40, s1: [6, 0, -6], ar: [70, 0, 60], er: 30, al: [60, 0, 20], el: 40}],
@@ -123,9 +118,12 @@ const POSES = {
   armsUp: {al: [158, 0, 22], el: 18, ar: [158, 0, 22], er: 18, nk: [-10, 0, 0]},
   point: {ar: [128, 0, 10], er: 6, al: [-6, 0, 20], el: 40, nk: [-8, 0, 0]},
   hips: {al: [-22, 0, 44], el: [86, -60, 0], ar: [-22, 0, 44], er: [86, -60, 0], nk: [20, 0, 0], s3: [6, 0, 0]},
+  folded: {al: [30, 0, 4], el: [92, -72, 0], ar: [38, 0, 4], er: [86, -76, 0], s3: [-3, 0, 0], nk: [-2, 0, 0]},
   headHands: {al: [132, 0, 52], el: 138, ar: [132, 0, 52], er: 138, nk: [18, 0, 0], s3: [6, 0, 0]},
-  hold: {al: [44, 14, 8], el: 78, ar: [44, 14, 8], er: 78},
+  hold: {al: [24, 0, 12], el: [84, -34, 0], ar: [24, 0, 12], er: [84, -34, 0], s1: [4, 0, 0]},
   overhead: {al: [172, 0, 4], el: 66, ar: [172, 0, 4], er: 66, s1: [-5, 0, 0], s3: [-6, 0, 0]},
+  clap: {al: [62, 0, 6], el: [62, -44, 0], ar: [62, 0, 6], er: [62, -44, 0], nk: [-4, 0, 0]},
+  scarf: {al: [146, 0, 34], el: 26, ar: [146, 0, 34], er: 26, nk: [-6, 0, 0]},
   ready: {al: [30, 0, 30], el: 56, ar: [30, 0, 30], er: 56},
   wall: {al: [30, 26, 0], el: 46, ar: [30, 26, 0], er: 46, nk: [8, 0, 0]},
   card: {ar: [170, 0, 8], er: 6, al: [0, 0, 8], el: 14},
@@ -141,10 +139,11 @@ function compile(frame, mirror) {
   }
   return v;
 }
+for (const a of Object.values(ACTIONS)) if (a.clip) { const c = CLIPS[a.clip]; a.dur = (c.n - 1) / c.hz; a.contact ??= c.contact; }
 const LIB = {};
 for (const [name, a] of Object.entries(ACTIONS)) LIB[name] = [false, true].map(mirror => {
   const tracks = new Map();
-  for (const [t, frame] of a.keys) for (const [i, v] of compile(frame, mirror)) { if (!tracks.has(i)) tracks.set(i, []); tracks.get(i).push([t, v]); }
+  for (const [t, frame] of a.keys || []) for (const [i, v] of compile(frame, mirror)) { if (!tracks.has(i)) tracks.set(i, []); tracks.get(i).push([t, v]); }
   // Channels that first appear later start from neutral.
   for (const track of tracks.values()) if (track[0][0] > 0) track.unshift([0, 0]);
   return {...a, tracks: [...tracks]};
@@ -163,69 +162,58 @@ function sample(track, t) {
 export const actionInfo = name => ACTIONS[name];
 
 const wrap = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; };
+const TMP = new Float32Array(N);
 export class Animator {
   constructor(seed = 0) {
-    this.pose = new Float32Array(N); this.phase = seed % 1; this.seed = seed; this.time = seed * 7; this.yaw = 0; this.v = 0; this.fwd = 0; this.side = 0; this.turn = 0; this.lean = 0;
-    this.action = null; this.held = {}; this.crouch = 0; this.look = [0, 0];
+    const r = k => { const v = Math.sin(seed * 91.7 + k * 47.3) * 43758.5; return (v - Math.floor(v)) * 2 - 1; };
+    this.pose = new Float32Array(N); this.last = new Float32Array(N); this.phase = seed % 1; this.seed = seed; this.time = 0; this.yaw = 0; this.v = 0; this.fwd = 1; this.side = 0; this.turn = 0;
+    // Nobody runs exactly like the next player.
+    this.style = {arms: 1 + r(1) * .16, elbow: r(2) * 9 * D, lean: r(3) * 2 * D, pace: 1 + r(4) * .035, idle: r(5) > 0 ? 'idle' : 'idle2', side: r(6) > 0 ? 1 : 0, from: (r(7) + 1) * 40, wide: r(8) * 3 * D};
+    this.action = null; this.held = {}; this.crouch = 0; this.look = [0, 0]; this.vel = [0, 0]; this.acc = [0, 0]; this.top = 0; this.rest = 0; this.settle = 9; this.shown = false;
   }
-  play(name, {mirror = false, at = 0, rate = 1} = {}) { this.action = {name, clip: LIB[name][mirror ? 1 : 0], t: at, age: 0, rate}; }
+  play(name, {mirror = false, at = 0, rate = 1, weight = 1} = {}) {
+    if (this.shown) { this.settle = 0; this.last.set(this.pose); } // start from whatever the body is doing
+    this.action = {name, clip: LIB[name][mirror ? 1 : 0], mirror, t: at, age: 0, rate, weight, fade: 1};
+  }
   get acting() { return this.action?.name; }
   // inp: vx,vz (m/s, already divided by body scale), face (yaw), lookYaw/lookPitch,
   // crouch 0..1, poses {name: weight target}, mirrorPose
   update(dt, inp) {
-    this.time += dt;
-    const P = this.pose; P.fill(0);
-    const speed = Math.hypot(inp.vx, inp.vz), prevV = this.v;
-    this.v += (speed - this.v) * (1 - Math.exp(-dt * 14));
-    const v = this.v, dy = wrap(inp.face - this.yaw), turnRate = inp.turnRate || 11, step = dy * (1 - Math.exp(-dt * turnRate));
-    this.yaw = wrap(this.yaw + step);
-    this.turn += (clamp(step / Math.max(dt, .001), -5, 5) - this.turn) * (1 - Math.exp(-dt * 8));
-    this.lean += (clamp((v - prevV) / Math.max(dt, .001), -9, 9) - this.lean) * (1 - Math.exp(-dt * 6));
+    this.time += dt; const P = this.pose, S = this.style, step = Math.max(dt, .001);
+    const speed = Math.hypot(inp.vx, inp.vz); this.v += (speed - this.v) * (1 - Math.exp(-dt * 14)); const v = this.v;
+    const dy = wrap(inp.face - this.yaw), turned = dy * (1 - Math.exp(-dt * (inp.turnRate || 11))); this.yaw = wrap(this.yaw + turned);
+    this.turn += (clamp(turned / step, -6, 6) - this.turn) * (1 - Math.exp(-dt * 8));
+    // Acceleration in the body frame tilts the whole player: into turns, back when braking.
+    if (dt > 0) { const ka = 1 - Math.exp(-dt * 7); for (const [i, now] of [[0, inp.vx], [1, inp.vz]]) { this.acc[i] += (clamp((now - this.vel[i]) / step, -14, 14) - this.acc[i]) * ka; this.vel[i] = now; } }
+    const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), af = clamp(this.acc[0] * sy + this.acc[1] * cy, -10, 9), as = clamp(this.acc[0] * cy - this.acc[1] * sy, -9, 9);
     // Velocity in the body frame lets players shuffle sideways or backpedal.
     const rel = speed > .15 ? Math.atan2(inp.vx, inp.vz) - this.yaw : 0, k = 1 - Math.exp(-dt * 10);
     this.fwd += ((speed > .15 ? Math.cos(rel) : 1) - this.fwd) * k; this.side += ((speed > .15 ? Math.sin(rel) : 0) - this.side) * k;
-    // Blend neighbouring gaits.
-    let i = 0; while (i < GAITS.length - 2 && v > GAITS[i + 1].v) i++;
-    const A = GAITS[i], B = GAITS[i + 1], f = clamp((v - A.v) / (B.v - A.v), 0, 1), mix = key => lerp(A[key], B[key], f);
-    const move = clamp(v / 1.1, 0, 1), stride = mix('stride') * lerp(1, 1.12, clamp((v - B.v) / 3, 0, 1));
-    this.phase += dt * Math.max(v, .0) / stride * (this.fwd < -.3 ? -1 : 1); this.phase -= Math.floor(this.phase);
-    const ph = this.phase, idle = 1 - move, breath = Math.sin(this.time * 1.9), sway = Math.sin(this.time * .7 + this.seed * 9);
-    this.crouch += ((inp.crouch || 0) - this.crouch) * (1 - Math.exp(-dt * 7));
-    const cr = this.crouch * (1 - .75 * clamp(v / 5, 0, 1));
-    const af = Math.max(.2, Math.abs(this.fwd)), as = this.side;
-    for (const [s, off, th, ca, fo, to] of [[-1, 0, BONE.thighR, BONE.calfR, BONE.footR, BONE.toeR], [1, .5, BONE.thighL, BONE.calfL, BONE.footL, BONE.toeL]]) {
-      const t = ph + off;
-      const hip = lerp(curve(A.hip, t), curve(B.hip, t), f), knee = lerp(curve(A.knee, t), curve(B.knee, t), f), foot = lerp(curve(A.foot, t), curve(B.foot, t), f);
-      const mean = 10, h = mean + (hip - mean) * af;
-      const stand = [3 + cr * 30 + (s === 1 ? 1 : -1) * sway * 1.5, 6 + cr * 44, 3 + cr * 14];
-      const swing = Math.sin((t - mix('stance') / 2) * TAU);
-      P[th * 3] = -lerp(stand[0], h + cr * 14, move) * D;
-      P[th * 3 + 2] = s * lerp(4 + cr * 9, 2 + 3 * Math.abs(as), move) * D + as * -swing * 17 * move * clamp(v / 2, .4, 1) * D;
-      P[th * 3 + 1] = s * lerp(9, 3, move) * D;
-      P[ca * 3] = lerp(stand[1], knee * lerp(.65, 1, af) + cr * 20, move) * D;
-      P[fo * 3] = -lerp(stand[2], foot, move) * D;
-      const push = Math.max(0, Math.sin((t - mix('stance') + .13) / .26 * Math.PI)) * ((t % 1) > mix('stance') - .13 && (t % 1) < mix('stance') + .13 ? 1 : 0);
-      P[to * 3] = -push * mix('toe') * move * D;
+    // Turning on the spot takes small steps.
+    const pace = Math.max(v, Math.min(1, Math.abs(this.turn) * .34)), move = ease(pace / .95), back = ease((-this.fwd - .25) / .5);
+    let i = 0; while (i < GAITS.length - 2 && pace > GAITS[i + 1].v) i++;
+    const A = GAITS[i], B = GAITS[i + 1], f = clamp((pace - A.v) / (B.v - A.v), 0, 1);
+    let stride = lerp(A.stride, B.stride, f) * lerp(.62, 1, clamp(pace / GAITS[0].v, 0, 1)) * lerp(1, 1.28, clamp((pace - 8.8) / 4, 0, 1)); stride = lerp(stride, CLIPS.back.stride * lerp(.7, 1.7, clamp(pace / 3.4, 0, 1)), back);
+    this.phase += dt * pace / stride * S.pace; this.phase -= Math.floor(this.phase); const ph = this.phase * 32;
+    // Waiting, then the two neighbouring gaits, then backwards.
+    const rest = CLIPS[S.idle]; read(P, rest, (this.time + S.from) * rest.hz, true, S.side);
+    if (move > 0) {
+      const mix = (clip, w) => { if (w <= .001) return; read(TMP, clip, ph, true); for (let c = 0; c < N; c++) P[c] += (TMP[c] - P[c]) * w; };
+      mix(A, move); if (f > 0) mix(B, move * f); if (back > 0) mix(CLIPS.back, back * move);
     }
-    // Arms counter-swing the legs.
-    const amp = mix('arm') * af, peak = mix('peak');
-    for (const [s, off, ar, el, cl] of [[-1, .5, BONE.armR, BONE.foreR, BONE.clavR], [1, 0, BONE.armL, BONE.foreL, BONE.clavL]]) {
-      const c = Math.cos((ph + off - peak) * TAU);
-      P[ar * 3] = -lerp(2 + breath * .8, mix('armC') + amp * c, move) * D;
-      P[ar * 3 + 2] = s * lerp(8 + cr * 14, mix('abd') + Math.max(0, -c) * 7, move) * D;
-      P[ar * 3 + 1] = -s * lerp(6, 10 + 16 * Math.max(0, c) * f, move) * D;
-      P[el * 3] = -lerp(12 + cr * 34, mix('elbow') + mix('elbowA') * c, move) * D;
-      P[cl * 3 + 1] = -s * c * 5 * move * D;
-    }
-    const tw = Math.cos((ph - peak) * TAU) * mix('twist') * move * af, lean = lerp(1.5, mix('lean') * this.fwd, move) + clamp(this.lean, -8, 8) * 1.3 + cr * 13;
-    P[1] = tw * .55 * D; P[69] = lean * .35 * D; P[71] = -this.turn * clamp(v / 6, 0, 1) * 4.2 * D;
-    P[2] = Math.sin((ph - .12) * TAU) * 3 * move * D;
-    for (const [b, w] of [[1, .25], [2, .25], [3, .3]]) { P[b * 3] = (lean * w + breath * idle * .5) * D; P[b * 3 + 1] = -tw * w * 1.7 * D; P[b * 3 + 2] = -P[2] * w; }
-    // Eyes stay on the ball.
+    this.crouch += ((inp.crouch || 0) - this.crouch) * (1 - Math.exp(-dt * 7)); const cr = this.crouch * (1 - .75 * clamp(v / 5, 0, 1)), run = clamp(v / 3, 0, 1);
+    const swing = Math.sin((this.phase - .15) * TAU) * this.side * 15 * move * clamp(v / 2, .4, 1) * D;
+    P[BONE.thighR * 3] -= cr * 26 * D; P[BONE.thighL * 3] -= cr * 26 * D; P[BONE.calfR * 3] += cr * 40 * D; P[BONE.calfL * 3] += cr * 40 * D; P[BONE.footR * 3] -= cr * 13 * D; P[BONE.footL * 3] -= cr * 13 * D;
+    P[BONE.thighR * 3 + 2] += -(cr * 8 + (1 - move) * 4) * D - swing; P[BONE.thighL * 3 + 2] += (cr * 8 + (1 - move) * 4) * D + swing;
+    for (const [arm, fore, s] of [[BONE.armR, BONE.foreR, -1], [BONE.armL, BONE.foreL, 1]]) { P[arm * 3] = P[arm * 3] * lerp(1, S.arms, run) - cr * 10 * D; P[arm * 3 + 2] += s * (cr * 14 * D + S.wide * run); P[fore * 3] = Math.min(.03, P[fore * 3] - S.elbow * run - cr * 22 * D); }
+    // Lean from the ankles for speed changes, sideways into curves.
+    const lean = clamp(af / 9.8 * .62, -.34, .36) * clamp(.35 + v / 4, 0, 1), roll = clamp(-as / 9.8 * .62, -.36, .36) * clamp(v / 2.5, 0, 1);
+    P[69] += lean + S.lean * run + cr * 5 * D; P[71] += roll; P[BONE.spine1 * 3] += cr * 6 * D; P[BONE.spine3 * 3] += cr * 5 * D - lean * .2; P[BONE.spine2 * 3 + 2] -= roll * .3; P[BONE.neck * 3 + 2] = P[BONE.neck * 3 + 2] * .15 - roll * .35; P[BONE.head * 3 + 2] *= .15;
+    // Eyes stay on the ball; the recording keeps a little of its own head movement.
     const ly = clamp(wrap((inp.lookYaw ?? this.yaw) - this.yaw), -1.25, 1.25), lp = clamp(inp.lookPitch || 0, -.6, .7), kl = 1 - Math.exp(-dt * 7);
     this.look[0] += (ly - this.look[0]) * kl; this.look[1] += (lp - this.look[1]) * kl;
-    P[BONE.neck * 3 + 1] = this.look[0] * .42; P[BONE.head * 3 + 1] = this.look[0] * .48; P[BONE.spine3 * 3 + 1] += this.look[0] * .12;
-    P[BONE.neck * 3] = -lean * .4 * D + this.look[1] * .4; P[BONE.head * 3] = -lean * .35 * D + this.look[1] * .5;
+    const tilt = P[69] + P[3] + P[6] + P[9], n = BONE.neck * 3, h = BONE.head * 3;
+    P[n] = P[n] * .15 - tilt * .42 + this.look[1] * .4; P[h] = P[h] * .15 - tilt * .34 + this.look[1] * .5; P[n + 1] = P[n + 1] * .3 + this.look[0] * .42; P[h + 1] = P[h + 1] * .3 + this.look[0] * .48; P[BONE.spine3 * 3 + 1] += this.look[0] * .12;
     // Held poses (arms wide, hands on hips, ball in hands…).
     for (const name of Object.keys(POSE)) {
       const goal = inp.poses?.[name] || 0; let w = this.held[name] || 0;
@@ -233,31 +221,38 @@ export class Animator {
       w += (goal - w) * (1 - Math.exp(-dt * 9)); this.held[name] = w < .004 && !goal ? 0 : w;
       for (const [c, val] of POSE[name][inp.mirrorPose ? 1 : 0]) P[c] = lerp(P[c], val, w);
     }
+    // A sudden stop from a run plants the feet.
+    this.top = Math.max(v, this.top - dt * 9); this.rest = Math.max(0, this.rest - dt);
+    if (!this.action && !this.rest && this.top > 5.4 && v < this.top * .5 && speed < 1.8 && this.fwd > .5 && !inp.steady) { this.rest = 3; this.top = 0; this.play('brake', {mirror: this.turn > .3 ? true : this.turn < -.3 ? false : this.phase > .5, at: .1, weight: .85}); }
     // One-shot action on top.
     const a = this.action; let grounded = 1;
     if (a) {
-      a.t += dt * a.rate; a.age += dt;
-      const c = a.clip, w = ease(a.age / c.in) * ease((c.dur - a.t) / c.out);
-      if (a.t >= c.dur) this.action = null;
-      else for (const [ch, track] of c.tracks) P[ch] = lerp(P[ch], sample(track, a.t), w);
-      if (c.tracks.some(([ch]) => ch === 67)) grounded = 1 - w;
+      a.t += dt * a.rate; a.age += dt; if (a.name === 'brake' && speed > 2.8) a.fade = Math.max(0, a.fade - dt * 6);
+      const c = a.clip, w = ease(a.age / c.in) * ease((c.dur - a.t) / c.out) * a.weight * a.fade;
+      if (a.t >= c.dur || !a.fade) this.action = null;
+      else {
+        if (c.clip) { const m = CLIPS[c.clip], head = [P[n], P[n + 1], P[h], P[h + 1]]; read(TMP, m, a.t * m.hz, false, a.mirror); if (a.name === 'brake') TMP[70] *= .55; for (let q = 0; q < N; q++) P[q] += (TMP[q] - P[q]) * w; if (a.name === 'brake') [P[n], P[n + 1], P[h], P[h + 1]] = head; }
+        for (const [ch, track] of c.tracks) P[ch] = lerp(P[ch], sample(track, a.t), w);
+        if (c.tracks.some(([ch]) => ch === 67)) grounded = 1 - w;
+      }
     }
-    // Rest the lowest sole on the ground, plus the airborne arc of a run.
-    const bob = mix('bob') * move, st = mix('stance'), air = Math.max(0, Math.sin((((ph * 2) % 1) - st * 2) / (1 - st * 2) * Math.PI)) * (((ph * 2) % 1) > st * 2 ? 1 : 0);
-    const ground = -this.lowest() + bob * air;
-    P[67] = lerp(P[67], ground, grounded);
-    if (grounded < 1) { const low = -this.lowest(); if (P[67] < low && Math.abs(P[69]) < .5 && Math.abs(P[71]) < .5) P[67] = lerp(P[67], low, 1 - grounded); }
+    // Rest the lowest sole on the ground, plus the recorded flight between steps.
+    const low = -this.lowest(), air = P[67];
+    P[67] = lerp(air, low + Math.max(0, grounded < 1 ? 0 : air), grounded);
+    if (grounded < 1 && P[67] < low && Math.abs(P[69]) < .5 && Math.abs(P[71]) < .5) P[67] = lerp(P[67], low, 1 - grounded);
     P[66] = P[68] = 0;
-    return P;
+    if (this.settle < .16) { this.settle += dt; const w = 1 - ease(this.settle / .16); for (let c = 0; c < N; c++) { P[c] += (this.last[c] - P[c]) * w; } }
+    this.shown = true; return P;
   }
   // Height of the lowest sole point relative to the ground with the root at rest.
   lowest() {
-    const P = this.pose; let low = 9;
-    for (const [th, ca, fo] of [[BONE.thighR, BONE.calfR, BONE.footR], [BONE.thighL, BONE.calfL, BONE.footL]]) {
-      const h = P[th * 3], z = P[th * 3 + 2], k = h + P[ca * 3], g = k + P[fo * 3], p = P[69], c = Math.cos(z);
-      const y = 1.083 - LEG.thigh * Math.cos(h + p) * c - LEG.calf * Math.cos(k + p) * c, a = g + p;
-      const toe = y - LEG.ankle * Math.cos(a) - LEG.toe * Math.sin(a), heel = y - LEG.ankle * Math.cos(a) + LEG.heel * Math.sin(a);
-      low = Math.min(low, toe, heel);
+    const P = this.pose; let low = 9; const sp = Math.sin(P[69]), cp = Math.cos(P[69]), sr = Math.sin(P[71]), cr = Math.cos(P[71]);
+    for (const [th, ca, fo, side] of [[BONE.thighR, BONE.calfR, BONE.footR, -1], [BONE.thighL, BONE.calfL, BONE.footL, 1]]) {
+      // World height of a point given in the frame of the pelvis, which pitches and rolls.
+      const up = (x, y, z) => cp * (sr * x + cr * y) - sp * z, h = P[th * 3], z = P[th * 3 + 2], c = Math.cos(z), s = Math.sin(z), kn = h + P[ca * 3], g = kn + P[fo * 3], cg = Math.cos(g), sg = Math.sin(g);
+      const hx = side * .1, l = LEG.thigh * Math.cos(h) + LEG.calf * Math.cos(kn), ax = hx + s * l, ay = -c * l, az = -LEG.thigh * Math.sin(h) - LEG.calf * Math.sin(kn);
+      const sole = f => up(ax, ay - LEG.ankle * cg - f * sg, az - LEG.ankle * sg + f * cg);
+      low = Math.min(low, 1.083 + sole(LEG.toe), 1.083 + sole(-LEG.heel));
     }
     return low;
   }

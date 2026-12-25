@@ -61,7 +61,7 @@ function skinMaterial(assets, look, kit) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nif(limb>.01)transformed+=normal*(uSleeve*.016*(1.-smoothstep(1.98,2.06,limb))+uGlove*.013*smoothstep(1.92,2.,limb));');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLimb;uniform sampler2D uMasks;uniform vec3 uTint,uHair,uSleeveColor,uGloveColor;uniform float uBuzz,uBeard,uSleeve,uGlove;float msGloss=0.;' + NOISE)
       .replace('#include <map_fragment>', `#include <map_fragment>
-        if(vLimb<-.5){msGloss=1.;}
+        if(vLimb<-.5){msGloss=1.;diffuseColor.rgb*=.62;}
         else{
           vec3 k=vMapUv.x<.5?texture2D(uMasks,vec2(vMapUv.x*2.,vMapUv.y)).rgb:vec3(0.);float n=msnoise(vMapUv*vec2(700.,520.))*.6+msnoise(vMapUv*vec2(260.,190.))*.4;
           diffuseColor.rgb*=uTint;

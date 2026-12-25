@@ -42,6 +42,11 @@ export function kitsFor(blue, red) { // the opponent changes when shirts clash
   const gk = main => ({pattern: 'plain', main, trim: luminance(main) > .25 ? '#14181f' : '#f2f4ee', shorts: main, socks: main, accent: main, keeper: true});
   return {blue, red: r, blueGk: gk(order[0]), redGk: gk(order[1])};
 }
+// Lettering on a flat block of the main colour: the kit's own second colour if it reads well, else white or ink.
+export function label(k) {
+  const [a, b, w, d] = [k.trim, k.accent, '#ffffff', '#11151b'].map(c => [contrast(c, k.main), c]);
+  return (a[0] > 3 ? a : b[0] > 3 ? b : w[0] > 2.6 ? w : d)[1];
+}
 export function ink(k) { // readable colour for names and numbers
   const halves = k.pattern === 'halves', back = halves ? [k.main, k.trim] : [k.main];
   const options = [k.accent, k.trim, '#ffffff', '#10131a'].map(c => [Math.min(...back.map(b => contrast(b, c))), c]);

@@ -56,7 +56,7 @@ export function decalTexture(name, number, color, outline) {
   const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   g.fillStyle = color; g.strokeStyle = outline || 'transparent';
   const text = (t, x, y, size, max, lw, font = '900') => {
-    g.font = `${font} ${size}px "Arial Narrow",Arial,Helvetica,sans-serif`; const w = g.measureText(t).width, k = Math.min(1, max / w);
+    g.font = `${font} condensed ${size}px Anybody,"Arial Narrow",Arial,sans-serif`; const w = g.measureText(t).width, k = Math.min(1, max / w);
     g.save(); g.translate(x, y); g.scale(k, 1); g.lineWidth = lw; if (outline) g.strokeText(t, 0, 0); g.fillText(t, 0, 0); g.restore();
   };
   text(name, 128, 34, 46, 244, 5, '800'); text(String(number), 128, 200, 272, 236, 14);

@@ -6,7 +6,7 @@ import {Human, alignments, BONE} from './human.js';
 import {Animator, actionInfo} from './anim.js';
 import {kitTexture, decalTexture, shirtName, contrast} from './kit.js';
 import {lookFor, random} from './looks.js';
-import {homeKit, kitsFor, ink, distance} from './teams.js';
+import {homeKit, kitsFor, ink, label, distance} from './teams.js';
 import {Stadium, M, ZS, toX, toZ, HALF, GOAL} from './stadium.js';
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
@@ -72,12 +72,14 @@ export class Match3D {
     this.ring = {head: 0, size: 0, t: 0, actors: [], ball: new Float32Array(FRAMES * 7)};
     this.marks(); this.applyLevel(); this.eye = new THREE.Vector3(0, 22, 42); this.aim = new THREE.Vector3();
   }
-  async load() { this.assets = await loadAssets(window.MINISAHA_PLAYERS3D); this.align = alignments(this.assets); return this; }
+  async load() {
+    // Shirt numbers and captions are drawn on canvases, which do not wait for fonts.
+    await Promise.all(['800 condensed 20px Anybody', '600 16px Archivo'].map(f => document.fonts?.load(f, 'Şğ 0–9').catch(() => 0)));
+    this.assets = await loadAssets(window.MINISAHA_PLAYERS3D); this.align = alignments(this.assets); this.stadium.setPeople(this.assets.textures.crowd); return this; }
   applyLevel() {
     const l = LEVELS[this.level]; this.renderer.shadowMap.enabled = !!l.shadow; this.ratio = 1; this.samples = [];
     const s = this.stadium.sun.shadow; if (l.shadow && s.mapSize.x !== l.shadow) { s.mapSize.set(l.shadow, l.shadow); s.map?.dispose(); s.map = null; }
     this.stadium.sun.castShadow = !!l.shadow; this.scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
-    for (const b of this.blobs) b.visible = !l.shadow;
   }
   setOptions(o) {
     Object.assign(this.options, o);
@@ -85,11 +87,16 @@ export class Match3D {
   }
   marks() { // things painted on the grass: selection, targets, offside line
     const ring = (r0, r1, color, opacity) => { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color, transparent: true, opacity, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2})); m.position.y = .03; m.visible = false; m.renderOrder = 1; this.scene.add(m); return m; };
-    this.selectRing = ring(.78, .95, '#c9ff70', .95); this.pressRing = ring(.7, .84, '#ffda75', .8); this.targetRing = ring(.95, 1.2, '#ffd76a', .95);
+    this.selectRing = ring(.78, .95, '#ffffff', 1); this.pressRing = ring(.7, .84, '#ffffff', .55); this.targetRing = ring(.95, 1.2, '#ffd400', 1);
     this.offside = new THREE.Mesh(new THREE.PlaneGeometry(.35, 50).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: '#ffd34d', transparent: true, depthWrite: false, toneMapped: false})); this.offside.position.y = .04; this.offside.visible = false; this.scene.add(this.offside);
-    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), l = g.createRadialGradient(32, 32, 2, 32, 32, 32); l.addColorStop(0, 'rgba(0,0,0,.55)'); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(0, 0, 64, 64);
-    const map = new THREE.CanvasTexture(c), geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat = new THREE.MeshBasicMaterial({map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1});
-    this.blobs = Array.from({length: 24}, () => { const m = new THREE.Mesh(geo, mat); m.position.set(0, .02, 999); m.renderOrder = 1; this.scene.add(m); return m; });
+    // Contact shadow; under floodlights also the faint shadows of the other masts.
+    const shade = rays => {
+      const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+      if (rays) for (const a of [.5, 2.2, 3.7, 5.3]) { g.save(); g.translate(S / 2, S / 2); g.rotate(a); const l = g.createLinearGradient(0, 0, S * .47, 0); l.addColorStop(0, 'rgba(0,0,0,.34)'); l.addColorStop(.7, 'rgba(0,0,0,.18)'); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.filter = 'blur(3px)'; g.beginPath(); g.moveTo(0, -5); g.quadraticCurveTo(S * .2, -15, S * .36, -9); g.arc(S * .42, 0, 8, -1.6, 1.6); g.quadraticCurveTo(S * .2, 15, 0, 5); g.fill(); g.restore(); }
+      const l = g.createRadialGradient(S / 2, S / 2, 1, S / 2, S / 2, S * .13); l.addColorStop(0, 'rgba(0,0,0,.6)'); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(0, 0, S, S); return new THREE.CanvasTexture(c);
+    };
+    this.shades = [shade(false), shade(true)];
+    this.blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({map: this.shades[1], transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1}), 26); this.blobs.renderOrder = 1; this.blobs.frustumCulled = false; this.scene.add(this.blobs);
     // Confetti for goals and the final whistle.
     const n = 420, pg = new THREE.BufferGeometry(); this.paper = {n, p: new Float32Array(n * 3), v: new Float32Array(n * 3), life: 0};
     pg.setAttribute('position', new THREE.BufferAttribute(this.paper.p, 3)); this.paper.color = new THREE.BufferAttribute(new Float32Array(n * 3), 3); pg.setAttribute('color', this.paper.color);
@@ -106,10 +113,10 @@ export class Match3D {
     const id = [s.teams.blue.key, s.teams.red.key].join('|');
     if (id !== this.matchup) {
       this.matchup = id; this.kits = kitsFor(homeKit(s.teams.blue, s.teams.blue.kit), homeKit(s.teams.red, s.teams.red.kit));
-      for (const t of Object.values(this.textures || {})) t.dispose(); this.textures = {}; this.inks = {};
+      for (const t of Object.values(this.textures || {})) t.dispose(); this.textures = {}; this.inks = {}; this.labels = {};
       const aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
-      for (const k of ['blue', 'red', 'blueGk', 'redGk']) { this.textures[k] = kitTexture(this.kits[k], this.assets.trims, aniso); this.inks[k] = ink(this.kits[k]); }
-      this.stadium.setTeams(this.kits, [s.teams.blue.name, s.teams.red.name], [this.inks.blue.color, this.inks.red.color]);
+      for (const k of ['blue', 'red', 'blueGk', 'redGk']) { this.textures[k] = kitTexture(this.kits[k], this.assets.trims, aniso); this.inks[k] = ink(this.kits[k]); this.labels[k] = label(this.kits[k]); }
+      this.stadium.setTeams(this.kits, [s.teams.blue.name, s.teams.red.name], [this.labels.blue, this.labels.red]);
       const roll = random('sky' + id)(); this.stadium.setTime(this.options.time || (roll < .62 ? 'night' : roll < .84 ? 'day' : 'dusk')); this.renderer.toneMappingExposure = this.stadium.preset.exposure;
       this.clear();
     }
@@ -171,9 +178,9 @@ export class Match3D {
     this.building = this.queue.length > 0;
     if (this.building) { this.build(document.hidden ? 60 : 14); this.fade = 1; this.camSnap = true; return this.loading(s); }
     if (this.wantIntro) { this.wantIntro = false; this.startIntro(s); }
-    const dt = s.paused ? 0 : real; this.adapt(real, s);
+    this.stadium.reflect(this.renderer, this.level !== 'low'); const dt = s.paused ? 0 : real; this.adapt(real, s);
     if (this.cine) this.runCine(dt, s); else if (s.penalties) this.runPenalties(dt, s); else this.runLive(dt, s);
-    this.stadium.update(dt); this.updateMood(dt, s); this.fly(dt);
+    this.stadium.update(dt); this.stadium.screen.show(s); this.updateMood(dt, s); this.fly(dt);
     this.fade = Math.max(0, this.fade - real * 3.2);
     this.lods(); this.renderer.render(this.scene, this.camera); this.info(s);
   }
@@ -184,12 +191,13 @@ export class Match3D {
     if (mid > .0245) { if (this.ratio > .72) this.ratio *= .84; else if (this.level !== 'low') { this.level = this.level === 'high' ? 'medium' : 'low'; this.applyLevel(); } }
   }
   lods() {
-    const l = LEVELS[this.level].lod, k = this.h * Math.min(window.devicePixelRatio || 1, 2) / (2 * Math.tan(this.camera.fov * Math.PI / 360)); let i = 0;
+    const l = LEVELS[this.level].lod, k = this.h * Math.min(window.devicePixelRatio || 1, 2) / (2 * Math.tan(this.camera.fov * Math.PI / 360)); let i = 0; const m = this.mat ||= new THREE.Matrix4(), lit = this.stadium.preset.lamps > 0; this.blobs.material.map = this.shades[lit ? 1 : 0];
     for (const a of this.actors.values()) {
-      a.group.visible = !a.hidden; if (a.hidden) { if (this.blobs[i]) this.blobs[i++].position.z = 999; continue; }
+      a.group.visible = !a.hidden; if (a.hidden) continue;
       const px = 1.85 * this.S / this.camera.position.distanceTo(a.group.position) * k; a.human.setLod(px > 330 ? l[2] : px > 150 ? l[1] : l[0]);
-      const b = this.blobs[i++]; if (b && b.visible) { const y = Math.max(0, a.anim.pose[67]); b.position.set(a.group.position.x, .02, a.group.position.z); b.scale.setScalar(this.S * (1.15 - y * .4)); }
+      if (i < 26) { const y = Math.max(0, a.anim.pose[67]), z = this.S * 3.9 * (1 + y * .5); m.makeScale(z, 1, z).setPosition(a.group.position.x, .02, a.group.position.z); this.blobs.setMatrixAt(i++, m); }
     }
+    this.blobs.count = i; this.blobs.instanceMatrix.needsUpdate = true;
   }
   kitOf(a) { return this.kits[a.team + (a.role === 'gk' ? 'Gk' : '')]; }
   actor(p) { return p ? this.actors.get(this.keyOf(p)) : null; }
@@ -229,6 +237,10 @@ export class Match3D {
       if (b.held || sp?.kind === 'throw') { owner.hands(v1); const f = sp ? .02 : .12; fx = v1.x + Math.sin(yaw) * f * S; fy = Math.max(R, v1.y + (sp ? .12 : .02) * S); fz = v1.z + Math.cos(yaw) * f * S; }
       else { const push = v > 1 ? .16 * clamp(v / 4, 0, 1) * (1 + Math.sin(owner.anim.phase * TAU * 2 + 1)) : 0, reach = (sp ? .34 : .40 + .05 * v) + push, side = owner.left ? .1 : -.1; fx = owner.x + (Math.sin(yaw) * reach + Math.cos(yaw) * side) * S; fz = owner.z + (Math.cos(yaw) * reach - Math.sin(yaw) * side) * S; }
     }
+    const hit = this.strike; if (hit) {
+      hit.t -= dt; const a = hit.a, yaw = a.anim.yaw; if (hit.t <= 0 || owner || Math.hypot(T.x - a.x, T.z - a.z) > 9) this.strike = null;
+      else { goal = 1; const side = (a.anim.action?.mirror ? .12 : -.12) * S; fx = a.x + (Math.sin(yaw) * .46 + 0) * S + Math.cos(yaw) * side; fy = R; fz = a.z + Math.cos(yaw) * .46 * S - Math.sin(yaw) * side; }
+    }
     const B = this.ball; if (this.camSnap) B.w = goal; B.w += (goal - B.w) * damp(goal ? b.held ? 26 : 15 : 16, dt); if (dead) B.w = 0;
     this.moveBall(dt, lerp(T.x, fx, B.w), lerp(T.y, fy, B.w), lerp(T.z, fz, B.w), R);
     this.record(dt); this.track(dt, s);
@@ -261,11 +273,12 @@ export class Match3D {
     const yaw = Math.atan2(b.vx, b.vy), away = wrap(yaw - a.anim.yaw), hands = prev.held && prev.owner === p;
     const online = b.shotTeam === undefined, far = Math.abs(toX(b.x)) > 15 && Math.sign(b.vx) === (p.team === 'blue' ? 1 : -1);
     let name = 'pass';
-    if (prev.sp === 'throw') name = 'throwIn'; else if (hands) name = b.vz > 130 && speed > 380 ? 'shoot' : 'throwBall';
-    else if (prev.z > 17 && !prev.owner) name = 'header'; else if (b.shotTeam === p.team || online && speed > 430 && far) name = 'shoot'; else if (b.vz > 95) name = 'cross'; else if (speed > 470) name = 'shoot';
+    if (prev.sp === 'throw') name = 'throwIn'; else if (hands) name = b.vz > 130 && speed > 380 ? 'drive' : 'throwBall';
+    else if (prev.z > 17 && !prev.owner) name = 'header'; else if (b.shotTeam === p.team || online && speed > 430 && far) name = speed > 520 ? 'drive' : 'shoot'; else if (b.vz > 95) name = 'cross'; else if (speed > 470) name = 'shoot';
     const mirror = name === 'throwBall' ? false : away > .5 ? false : away < -.5 ? true : a.left; // inside of the far foot
-    a.play(name, {mirror, at: Math.max(0, (actionInfo(name).contact || .06) - .035)}); a.face(name === 'pass' ? a.anim.yaw + clamp(away, -1.2, 1.2) : yaw, .28);
-    if (name === 'shoot' && speed > 380) { this.cam.shake = .5; this.excite[p.team] = Math.max(this.excite[p.team], .55); }
+    const foot = ['pass', 'cross', 'shoot', 'drive'].includes(name), lead = foot ? name === 'pass' ? .07 : .10 : .035; a.play(name, {mirror, at: Math.max(0, (actionInfo(name).contact || .06) - lead)});
+    if (foot && !hands && prev.owner === p) this.strike = {a, t: lead}; // the ball waits for the boot a.face(name === 'pass' ? a.anim.yaw + clamp(away, -1.2, 1.2) : yaw, .28);
+    if ((name === 'shoot' || name === 'drive') && speed > 380) { this.cam.shake = .5; this.excite[p.team] = Math.max(this.excite[p.team], .55); }
   }
   moveBall(dt, x, y, z, R) {
     const B = this.ball, m = this.stadium.ball, dx = x - B.x, dz = z - B.z, d = Math.hypot(dx, dz);
@@ -310,8 +323,12 @@ export class Match3D {
     const C = CAMERAS[this.options.camera] || CAMERAS.tv, wide = this.w / this.h, tall = wide < 1.25, b = this.ball, sel = this.actor(s.selected), c = this.cam;
     let reach = C.reach * (tall ? .74 : wide > 2 ? 1.08 : 1) * (s.matchSize === 5 ? .94 : 1); const lead = clamp((b.vx || 0) * .22, -5, 5);
     let tx = b.x + lead, tz = b.z * C.follow; if (sel) { tx = lerp(tx, sel.x, .22); tz = lerp(tz, sel.z * C.follow, .3); }
-    if (Math.abs(b.x) > 27) reach *= .94; const maxX = Math.max(0, HALF.x + 5 - reach); tx = clamp(tx, -maxX, maxX); tz = clamp(tz, -15, 12);
-    const k = this.camSnap ? 1 : damp(2.6, dt); c.x = lerp(c.x, tx, k); c.z = lerp(c.z, tz, k); c.reach = lerp(c.reach, reach, this.camSnap ? 1 : damp(1.2, dt));
+    if (Math.abs(b.x) > 27) reach *= .94; const maxX = Math.max(0, HALF.x + 5 - reach);
+    // In the attacking third the goal belongs in the picture; a shot is followed all the way.
+    const e = s.ball, team = e.owner?.team || e.lastTouch, g = team === 'red' ? -1 : 1, flying = !e.owner && e.shotTeam ? 1 : 0, w = Math.max(ease((b.x * g - 6) / 14), flying);
+    if (w > 0 && !s.setPiece) { tx = lerp(tx, g * (Math.max(b.x * g, 0) + HALF.x + 3) / 2, w); tx = clamp(tx, b.x - reach + 4, b.x + reach - 4); tz = lerp(tz, tz * .7, w); }
+    tx = clamp(tx, -maxX, maxX); tz = clamp(tz, -15, 12);
+    const k = this.camSnap ? 1 : damp(flying ? 4 : 2.6, dt); c.x = lerp(c.x, tx, k); c.z = lerp(c.z, tz, k); c.reach = lerp(c.reach, reach, this.camSnap ? 1 : damp(1.2, dt));
     const up = (C.up + (tall ? 9 : 0)) * Math.PI / 180, D = c.reach / (Math.tan(C.fov * Math.PI / 360) * wide), eye = v1.set(c.x * .93, Math.sin(up) * D, c.z + Math.cos(up) * D).clone(), aim = new THREE.Vector3(c.x, tall ? .2 : 1.1, c.z - (tall ? .5 : 1.2));
     this.stadium.showNear(false); this.shot(eye, aim, C.fov, dt, 14);
   }
@@ -406,7 +423,7 @@ export class Match3D {
     const shootTeam = P.stage === 'shoot' ? 'blue' : 'red', keepTeam = other(shootTeam), round = P.stage === 'shoot' ? P.blueKicks || 0 : P.redKicks || 0;
     const takers = s.players.filter(p => p.team === shootTeam && p.role !== 'gk').sort((a, b) => (b.roster?.shot || 0) - (a.roster?.shot || 0)), shooter = this.actor(takers[round % Math.max(1, takers.length)]), keeper = this.actor(s.players.find(p => p.team === keepTeam && p.role === 'gk') || s.players.find(p => p.team === keepTeam));
     if (!shooter || !keeper) return; const spotX = 33.5, line = HALF.x - .15, R = .2 * S / 1.45, id = P.stage + round, F = this.pen || (this.pen = {}); if (F.id !== id) { F.id = id; F.t = 0; F.shot = null; this.camSnap = true; this.fade = 1; shooter.place(spotX - 1.9 * S, .55 * S, Math.PI / 2); keeper.place(line, 0, -Math.PI / 2); keeper.anim.action = shooter.anim.action = null; F.ball = null; }
-    F.t += dt; if (sc.phase === 'anim' && F.shot !== sc) { F.shot = sc; F.st = 0; F.moved = false; const d = sc.keeperDive; shooter.play('shoot', {at: .03}); if (d === 'center') keeper.play('block'); else keeper.play('dive', {mirror: d === 'right', at: .02}); }
+    F.t += dt; if (sc.phase === 'anim' && F.shot !== sc) { F.shot = sc; F.st = 0; F.moved = false; const d = sc.keeperDive; shooter.play('shoot', {at: actionInfo('shoot').contact - .10}); if (d === 'center') keeper.play('block'); else keeper.play('dive', {mirror: d === 'right', at: .02}); }
     for (const a of this.actors.values()) { a.hidden = a !== shooter && a !== keeper; if (a.hidden) a.fresh = true; }
     const at = this.ball, dirs = {left: -1, center: 0, right: 1}, anim = !!F.shot && F.shot === sc; if (anim) F.st += dt;
     const run = anim ? ease(F.st / .16) : 0; shooter.step(dt, S, lerp(spotX - 1.9 * S, spotX - .35 * S, run), lerp(.55 * S, .16 * S, run), {free: true, yaw: Math.PI / 2, crouch: 0, poses: anim ? {} : {hips: 1}, ball: at});
@@ -421,11 +438,14 @@ export class Match3D {
     this.shot(new THREE.Vector3(spotX - (tall ? 13 : 9.2) * (S / 1.45), 3.3, tall ? 1.2 : 2.6), new THREE.Vector3(HALF.x, 1.5, 0), tall ? 52 : 40, dt, 4);
   }
   // ---- Text and gauges on top ----------------------------------------------------------
-  text(t, x, y, size, color, align = 'center', weight = 800, max) { const g = this.g; g.font = `${weight} ${size}px Arial,Helvetica,sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(t, x, y, max); }
-  pill(x, y, w, h, r, color) { const g = this.g; g.fillStyle = color; g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); g.fill(); }
+  text(t, x, y, size, color, align = 'center', weight = 800, max) { const g = this.g; g.font = weight > 700 ? `${weight - 50} condensed ${size}px Anybody,Arial` : `${weight} ${size}px Archivo,Arial`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(t, x, y, max); }
+  block(x, y, w, h, color) { this.g.fillStyle = color; this.g.fillRect(x, y, w, h); }
+  wide(t, size, weight = 800) { this.g.font = `${weight - 50} condensed ${size}px Anybody,Arial`; return this.g.measureText(t).width; }
   loading(s) {
-    const g = this.g, w = this.w, h = this.h, n = s.players.length || 22, k = clamp(this.actors.size / n, 0, 1); g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.clearRect(0, 0, w, h); g.fillStyle = '#0b1a14'; g.fillRect(0, 0, w, h);
-    this.text('OYUNCULAR SAHAYA ÇIKIYOR', w / 2, h / 2 - 16, Math.min(20, w * .045), '#e8f6dc', 'center', 900); this.pill(w / 2 - 90, h / 2 + 6, 180, 6, 3, '#ffffff22'); this.pill(w / 2 - 90, h / 2 + 6, 180 * k, 6, 3, '#c5fa75'); this.text(`${s.teams.blue.name} – ${s.teams.red.name}`, w / 2, h / 2 + 30, 12, '#a9c3ad', 'center', 700, w - 30);
+    // Two halves in the shirt colours; a white bar fills along the halfway line.
+    const g = this.g, w = this.w, h = this.h, n = s.players.length || 22, k = clamp(this.actors.size / n, 0, 1), size = Math.min(34, w * .06); g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ['blue', 'red'].forEach((t, i) => { this.block(i * w / 2, 0, w / 2, h, this.kits[t].main); this.text(s.teams[t].name, w * (.25 + i / 2), h / 2, size, this.labels[t], 'center', 900, w / 2 - 30); });
+    this.block(w / 2 - 3, 0, 6, h, 'rgba(255,255,255,.35)'); this.block(w / 2 - 3, 0, 6, h * k, '#ffffff'); this.text('Oyuncular sahaya çıkıyor', w / 4, h / 2 + size * 1.1, 15, this.labels.blue, 'center', 600);
   }
   info(s) {
     const g = this.g, w = this.w, h = this.h, S = this.S; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.clearRect(0, 0, w, h);
@@ -434,47 +454,57 @@ export class Match3D {
     if (live && !s.ended) {
       const sp = s.setPiece, sel = this.actor(s.selected), put = (m, a, k = 1) => { m.visible = true; m.position.x = a.group.position.x; m.position.z = a.group.position.z; m.scale.setScalar(S / 1.45 * k); };
       if (sel) put(this.selectRing, sel); const press = this.actor(s.supportPresser); if (press) put(this.pressRing, press);
-      const target = this.actor(sp?.team === 'blue' ? sp.previewTarget || sp.target || sp.defaultTarget : s.ball.held && s.ball.owner?.team === 'blue' ? s.keeperPassTarget : null); if (target) { put(this.targetRing, target, 1 + Math.sin(this.last * .006) * .08); this.tag(target, target.name, '#ffd76a', u); }
-      if (s.offsideLine?.time > 0) { this.offside.visible = true; this.offside.position.x = toX(s.offsideLine.x); this.offside.material.opacity = clamp(s.offsideLine.time / 1.65, 0, 1); const p = this.project(this.offside.position.x, 0, -20); if (p) { this.pill(p.x - 40, p.y - 34, 80, 24, 5, '#000a'); this.text('OFSAYT', p.x, p.y - 21, 14, '#ffd34d', 'center', 900); } }
-      const rival = this.actor(s.ball.owner); if (rival && rival !== sel && rival !== target) this.tag(rival, rival.name, rival.team === 'blue' ? '#e6ffd0' : '#ffc4bb', u * .9);
+      const target = this.actor(sp?.team === 'blue' ? sp.previewTarget || sp.target || sp.defaultTarget : s.ball.held && s.ball.owner?.team === 'blue' ? s.keeperPassTarget : null); if (target) { put(this.targetRing, target, 1 + Math.sin(this.last * .006) * .08); this.tag(target, target.name, '#ffd400', '#11151b', u); }
+      if (s.offsideLine?.time > 0) { this.offside.visible = true; this.offside.position.x = toX(s.offsideLine.x); this.offside.material.opacity = clamp(s.offsideLine.time / 1.65, 0, 1); const p = this.project(this.offside.position.x, 0, -20); if (p) { this.block(p.x - 36, p.y - 34, 72, 24, '#ffd400'); this.text('Ofsayt', p.x, p.y - 21, 15, '#11151b', 'center', 800); } }
+      const rival = this.actor(s.ball.owner); if (rival && rival !== sel && rival !== target) this.tag(rival, rival.name, this.kitOf(rival).main, this.labels[rival.team + (rival.role === 'gk' ? 'Gk' : '')], u * .95);
       this.radar(s, u); if (sel) this.selected(sel, s, u);
     }
     if (s.penalties && s.penalty && !s.penalty.locked) this.meter(s.penalty);
     if (this.cine) this.captions(s, u);
-    if (s.pausedLabel) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, w, h); this.text('DURAKLATILDI', w / 2, h / 2, 34 * u, '#fff', 'center', 900); }
-    if (this.fade > 0) { g.fillStyle = `rgba(4,10,8,${ease(this.fade)})`; g.fillRect(0, 0, w, h); }
+    if (s.pausedLabel) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, w, h); this.text('Duraklatıldı', w / 2, h / 2, 36 * u, '#fff', 'center', 850); }
+    if (this.fade > 0) { g.fillStyle = `rgba(17,21,27,${ease(this.fade)})`; g.fillRect(0, 0, w, h); }
   }
   head(a, up) { return this.project(a.group.position.x, (a.look.height + up) * this.S + Math.max(0, a.anim.pose[67]) * this.S, a.group.position.z); }
-  tag(a, name, color, u) { const p = this.head(a, .22); if (!p) return; const g = this.g, size = 11 * u; g.font = `800 ${size}px Arial,Helvetica,sans-serif`; const t = name.split(' ').slice(-1)[0], w = g.measureText(t).width + 12; this.pill(p.x - w / 2, p.y - size * 1.5, w, size * 1.6, 4, '#07130dA0'); this.text(t, p.x, p.y - size * .68, size, color); }
+  tag(a, name, color, ink, u) { const p = this.head(a, .22); if (!p) return; const size = 13 * u, t = name.split(' ').slice(-1)[0], w = this.wide(t, size) + 12; this.block(p.x - w / 2, p.y - size * 1.5, w, size * 1.5, color); this.text(t, p.x, p.y - size * .7, size, ink); }
   selected(a, s, u) {
-    const g = this.g, p = this.head(a, .16); if (!p) return; const k = 7 * u, bob = Math.sin(this.last * .005) * 1.5;
-    g.fillStyle = '#c9ff70'; g.strokeStyle = '#0a1c10'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(p.x, p.y + bob); g.lineTo(p.x - k, p.y - k * 1.25 + bob); g.lineTo(p.x + k, p.y - k * 1.25 + bob); g.closePath(); g.stroke(); g.fill();
-    const f = this.project(a.group.position.x, 0, a.group.position.z + .95 * this.S); if (!f) return; const size = 12 * u, name = a.number + '  ' + a.name; g.font = `800 ${size}px Arial,Helvetica,sans-serif`; const w = g.measureText(name).width + 16, y = Math.min(f.y + 4, this.h - 46);
-    this.pill(f.x - w / 2, y, w, size * 1.65, 4, '#07130dB8'); this.text(name, f.x, y + size * .88, size, '#f0ffe0'); const bw = Math.max(54, w * .8), by = y + size * 1.65 + 3; this.pill(f.x - bw / 2, by, bw, 4, 2, '#00000080'); this.pill(f.x - bw / 2, by, bw * clamp(a.p.stamina ?? 1, 0, 1), 4, 2, a.p.exhausted ? '#ff786a' : '#c5fa75');
-    if (s.booked?.(a.p)) { g.fillStyle = '#ffd400'; g.fillRect(f.x + w / 2 + 4, y + 2, 8, 12); }
-    const c = s.charge; if (c) { const W = 92 * u, X = f.x - W / 2, Y = by + 9; this.pill(X - 5, Y - 2, W + 10, 25, 5, '#07130dC8'); this.text({pass: 'PAS', through: 'ARA PAS', cross: 'ORTA', shoot: 'ŞUT'}[c.kind] || '', f.x, Y + 6, 9.5, '#fff'); this.pill(X, Y + 13, W, 6, 3, '#ffffff2e'); this.pill(X, Y + 13, W * clamp(c.power, 0, 1), 6, 3, c.kind === 'cross' ? '#dfb0fa' : c.power > .8 ? '#ff9f5c' : '#bcf889'); }
+    const g = this.g, p = this.head(a, .16); if (!p) return; const k = 8 * u, paint = {color: this.labels[a.team + (a.role === 'gk' ? 'Gk' : '')]};
+    g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - k, p.y - k * 1.2); g.lineTo(p.x + k, p.y - k * 1.2); g.closePath(); g.fill();
+    // Shirt number on shirt colour, name on white, stamina as the lower edge.
+    const f = this.project(a.group.position.x, 0, a.group.position.z + .95 * this.S); if (!f) return; const size = 14 * u, no = String(a.number), W1 = this.wide(no, size, 900) + 12, W2 = this.wide(a.name, size) + 16, w = W1 + W2, H = size * 1.55, x = clamp(f.x - w / 2, 4, Math.max(4, this.w - w - 4)), y = Math.min(f.y + 4, this.h - 46), by = y + H;
+    this.block(x, y, W1, H, this.kitOf(a).main); this.text(no, x + W1 / 2, y + H * .54, size, paint.color, 'center', 900); this.block(x + W1, y, W2, H, '#ffffff'); this.text(a.name, x + W1 + W2 / 2, y + H * .54, size, '#11151b');
+    this.block(x, by, w, 4, '#11151b'); this.block(x, by, w * clamp(a.p.stamina ?? 1, 0, 1), 4, a.p.exhausted ? '#e0392f' : '#ffd400');
+    if (s.booked?.(a.p)) { g.fillStyle = '#ffd400'; g.fillRect(x + w + 4, y + 3, 9, 13); }
+    const c = s.charge; if (c) { const W = 104 * u, X = f.x - W / 2, Y = by + 8; this.block(X, Y, W, 20, '#11151b'); const shot = c.kind === 'shoot', hot = c.power > (shot ? .86 : .92); if (shot) this.block(X + W * .55, Y, W * .31, 20, '#2e8b45'); this.block(X, Y, W * clamp(c.power, 0, 1), 20, hot ? '#e0392f' : '#ffffff'); if (shot) this.block(X + W * .86, Y, 2, 20, '#e0392f'); this.text({pass: 'Pas', through: 'Ara pas', cross: 'Orta', shoot: 'Şut'}[c.kind] || '', X + 7, Y + 11, 12, c.power > .45 && !hot ? '#11151b' : '#fff', 'left'); }
   }
   radar(s, u) {
     const g = this.g, R = s.radar; if (!R) return; const w = R.w, h = w * .58, x = R.x === 'center' ? (this.w - w) / 2 : R.x < 0 ? this.w - w + R.x : R.x, y = R.y < 0 ? this.h - h + R.y : R.y, px = v => x + (v + HALF.x) / (2 * HALF.x) * w, py = v => y + (v + HALF.z) / (2 * HALF.z) * h;
-    g.globalAlpha = .82; this.pill(x - 3, y - 3, w + 6, h + 6, 5, '#0a1f16b0'); g.strokeStyle = '#ffffff66'; g.lineWidth = 1; g.strokeRect(x, y, w, h); g.beginPath(); g.moveTo(x + w / 2, y); g.lineTo(x + w / 2, y + h); g.moveTo(x + w / 2 + h * .15, y + h / 2); g.arc(x + w / 2, y + h / 2, h * .15, 0, TAU); g.stroke(); g.strokeRect(x, y + h * .26, w * .16, h * .48); g.strokeRect(x + w * .84, y + h * .26, w * .16, h * .48); g.globalAlpha = 1;
-    for (const a of this.actors.values()) { if (a === this.referee) continue; const me = a.p === s.selected; g.fillStyle = me ? '#c9ff70' : a.team === 'blue' ? this.dots?.[0] || (this.dots = this.radarColors())[0] : this.dots?.[1]; g.beginPath(); g.arc(px(a.x), py(a.z), me ? 3.4 : 2.5, 0, TAU); g.fill(); g.strokeStyle = '#04100a'; g.lineWidth = .8; g.stroke(); }
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(px(clamp(this.ball.x, -HALF.x, HALF.x)), py(clamp(this.ball.z, -HALF.z, HALF.z)), 2.2, 0, TAU); g.fill();
+    this.block(x, y, w, h, 'rgba(17,21,27,.55)'); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.25; g.strokeRect(x, y, w, h); g.beginPath(); g.moveTo(x + w / 2, y); g.lineTo(x + w / 2, y + h); g.moveTo(x + w / 2 + h * .15, y + h / 2); g.arc(x + w / 2, y + h / 2, h * .15, 0, TAU); g.stroke(); g.strokeRect(x, y + h * .26, w * .16, h * .48); g.strokeRect(x + w * .84, y + h * .26, w * .16, h * .48);
+    for (const a of this.actors.values()) { if (a === this.referee) continue; const me = a.p === s.selected, r = me ? 4.4 : 3.2; g.beginPath(); g.arc(px(a.x), py(a.z), r, 0, TAU); g.fillStyle = this.kits[a.team].main; g.fill(); g.strokeStyle = me ? '#fff' : this.kits[a.team].trim; g.lineWidth = me ? 2 : 1; g.stroke(); }
+    g.fillStyle = '#ffd400'; const b = px(clamp(this.ball.x, -HALF.x, HALF.x)), c = py(clamp(this.ball.z, -HALF.z, HALF.z)); g.beginPath(); g.arc(b, c, 2.4, 0, TAU); g.fill(); g.strokeStyle = '#11151b'; g.lineWidth = 1; g.stroke();
   }
-  radarColors() { return ['#5fb4ff', '#ff6b5e']; }
   meter(P) {
-    const w = Math.min(this.w - 40, 560), h = 18, x = (this.w - w) / 2, y = this.h - 58, shoot = P.stage === 'shoot', segs = shoot ? [[0, .5, '#d43d3d'], [.5, .75, '#dbb31f'], [.75, 1, '#1fcf69']] : [[0, .85, '#d43d3d'], [.85, .95, '#dbb31f'], [.95, 1, '#1fcf69']], g = this.g;
-    this.pill(x - 10, y - 26, w + 20, h + 56, 9, '#07130dC8'); this.text(shoot ? 'ŞUT · İbreyi yeşilde durdur' : 'KURTARIŞ · İbreyi yeşilde durdur', this.w / 2, y - 12, 13, '#f0ffe0', 'center', 900, w); for (const [a, b, c] of segs) { g.fillStyle = c; g.fillRect(x + w * a, y, w * (b - a), h); }
-    const px = x + w * (P.meter || 0); g.fillStyle = '#fff'; g.fillRect(px - 2, y - 4, 4, h + 8); g.beginPath(); g.moveTo(px, y + 1); g.lineTo(px - 7, y - 9); g.lineTo(px + 7, y - 9); g.closePath(); g.fill(); this.text(shoot ? 'Yeşil: gol · Sarı: %5 gol · Kırmızı: kaçar' : 'Yeşil: kurtarış · Sarı: %5 kurtarış · Kırmızı: gol', this.w / 2, y + h + 14, 11, '#c4d8c6', 'center', 700, w);
+    const w = Math.min(this.w - 32, 560), h = 34, x = (this.w - w) / 2, y = this.h - 58, shoot = P.stage === 'shoot', segs = shoot ? [[0, .5, '#d3202a'], [.5, .75, '#ffd400'], [.75, 1, '#2f9e44']] : [[0, .85, '#d3202a'], [.85, .95, '#ffd400'], [.95, 1, '#2f9e44']];
+    for (const [a, b, c] of segs) this.block(x + w * a, y, w * (b - a), h, c);
+    const px = x + w * (P.meter || 0); this.block(px - 5, y - 8, 10, h + 16, '#11151b'); this.block(px - 3, y - 6, 6, h + 12, '#ffffff');
   }
   captions(s, u) {
-    const c = this.cine, w = this.w, h = this.h, g = this.g, bar = h * .07; g.fillStyle = '#000'; g.fillRect(0, 0, w, bar); g.fillRect(0, h - bar, w, bar);
-    this.text(matchMedia('(pointer:coarse)').matches ? 'Geçmek için dokun' : 'Geçmek için bir tuşa bas', w - 14, h - bar / 2, 11, '#c8d6cc', 'right', 700);
-    const card = (big, small, color, ink) => { const size = 24 * u; g.font = `900 ${size}px Arial,Helvetica,sans-serif`; const W = Math.min(w - 32, Math.max(g.measureText(big).width, 150) + 40), H = 62 * u, x = 16, y = h - bar - H - 14; this.pill(x, y, W, H, 6, '#07130dE0'); this.pill(x, y, 7, H, 3, color); this.text(big, x + 22, y + H * .38, size, '#fff', 'left', 900, W - 34); this.text(small, x + 22, y + H * .75, 12.5 * u, '#c5fa75', 'left', 800, W - 34); };
+    const c = this.cine, w = this.w, h = this.h;
+    this.text(matchMedia('(pointer:coarse)').matches ? 'Geçmek için dokun' : 'Geçmek için bir tuşa bas', w - 16, h - 18, 14, '#fff', 'right', 600);
+    // Name card: shirt number on the shirt colour, then the name on white.
+    const card = (a, team, small) => {
+      const size = 30 * u, no = String(a.number ?? ''), paint = {color: this.labels[team]}, W1 = Math.max(this.wide(no, size * 1.5, 900) + 26, 60 * u), W2 = Math.min(w - 32 - W1, Math.max(this.wide(a.name, size, 850), 150 * u) + 34), H = 72 * u, x = 16, y = h - H - 44;
+      this.block(x, y, W1, H, this.kits[team].main); this.text(no, x + W1 / 2, y + H * .53, size * 1.5, paint.color, 'center', 900); this.block(x + W1, y, W2, H, '#fff'); this.text(a.name, x + W1 + 16, y + H * .38, size, '#11151b', 'left', 850, W2 - 30); this.text(small, x + W1 + 16, y + H * .74, 15 * u, '#525c67', 'left', 600, W2 - 30);
+    };
     if (c.kind === 'intro') {
-      if (c.focus) card(c.focus.name, `${c.focus.number} · ${s.teams[c.focus.team].name}`, this.kitOf(c.focus).main);
-      else { this.text(s.teams.blue.name + '  –  ' + s.teams.red.name, w / 2, h - bar - 44 * u, 28 * u, '#fff', 'center', 900, w - 30); this.text(s.matchSize === 5 ? '5’E 5' : '11’E 11', w / 2, h - bar - 16 * u, 13 * u, '#c5fa75', 'center', 800); }
-    } else if (c.replay) { this.pill(16, bar + 12, 92, 26, 5, '#d8232aE6'); this.text('● TEKRAR', 62, bar + 26, 13, '#fff', 'center', 900); card(c.name, 'GOL · ' + c.minute, this.kits[c.team].main); }
-    else if (c.t > .7) card(c.name, `GOL · ${c.minute} · ${s.score.blue}–${s.score.red}`, this.kits[c.team].main);
+      if (c.focus) card(c.focus, c.focus.team + (c.focus.role === 'gk' ? 'Gk' : ''), s.teams[c.focus.team].name);
+      else {
+        const size = 40 * u, H = 74 * u, y = h - H - 52, half = Math.min(w / 2 - 12, Math.max(this.wide(s.teams.blue.name, size, 900), this.wide(s.teams.red.name, size, 900)) + 44);
+        ['blue', 'red'].forEach((t, i) => { this.block(w / 2 + (i ? 3 : -half - 3), y, half, H, this.kits[t].main); this.text(s.teams[t].name, w / 2 + (i ? 1 : -1) * (half / 2 + 3), y + H * .54, size, this.labels[t], 'center', 900, half - 24); });
+      }
+      return;
+    }
+    if (c.replay) { this.block(16, 16, 78, 28, '#fff'); this.text('Tekrar', 55, 31, 17, '#11151b', 'center', 800); }
+    if (c.replay || c.t > .7) card(c, c.team + (c.scorer.role === 'gk' ? 'Gk' : ''), `${c.minute} gol, ${s.score.blue}–${s.score.red}`);
   }
   destroy() { this.clear(); this.renderer.dispose(); this.canvas.remove(); this.overlay.remove(); }
 }
