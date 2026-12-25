@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict'),{run,errors}=require('./game-harness.cjs');
-function trial(side,size,distance,origin,target,speed=720){return run(`(()=>{
+function trial(side,size,distance,origin,target,speed=600){ // a hard shot; the hardest possible is 665
+return run(`(()=>{
  MINISAHA_ENGINE.boot({blue:'turkiye',red:'turkiye',size:${size}});setPiece=null;goalPause=0;
  const g=${side}[0],dir=g.team==='blue'?1:-1;g.roster={overall:85};g.x=g.team==='blue'?FIELD.l+29:FIELD.r-29;g.y=GOAL.cy;g.aimY=GOAL.cy;g.vx=0;g.vy=0;g.diveTime=0;g.diveCooldown=0;g.trackingShot=false;
  for(const p of players)if(p.role!=='gk'){p.x=FIELD.cx;p.y=FIELD.t+10;p.vx=0;p.vy=0;}
@@ -14,7 +15,7 @@ for(const size of [5,11])for(const side of ['blue','red']){
   const outcome=trial(side,size,distance,origin,target);assert.equal(outcome.saved,1,JSON.stringify({side,size,distance,origin,target,outcome}));assert.equal(outcome.goal,0);
  }
  // Close-range shots outside physical reach are still goals, not guaranteed saves.
- const close=trial(side,size,35,0,55,860);assert.equal(close.saved,0);assert.equal(close.goal,1);
+ const close=trial(side,size,35,0,55,665);assert.equal(close.saved,0);assert.equal(close.goal,1);
 }
 // Earlier reading uses drag-adjusted time; shots outside the posts do not trigger a dive.
 run("MINISAHA_ENGINE.boot({blue:'turkiye',red:'turkiye',size:11});setPiece=null;ball.owner=null;ball.x=blue[0].x+300;ball.y=GOAL.cy;ball.vx=-600;ball.vy=0;ball.z=0");assert(run('incomingKeeperBall(blue[0]).time>.5'));run('ball.y=GOAL.bot+80');assert.equal(run('incomingKeeperBall(blue[0])'),null);

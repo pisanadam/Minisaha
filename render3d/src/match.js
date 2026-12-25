@@ -19,8 +19,10 @@ const LEVELS = {
   high: {ratio: 2, shadow: 2048, lod: [1, 1, 0], referee: true, crowd: true, aa: true},
 };
 // Half width of the view in metres, elevation in degrees, lens.
-const CAMERAS = {tv: {reach: 18.5, up: 27, fov: 26, follow: .62}, close: {reach: 14, up: 20, fov: 30, follow: .8}, wide: {reach: 28.5, up: 36, fov: 27, follow: .45}};
-const FRAMES = 170, STEP = 1 / 30, POSE = 72, REC = POSE + 4;
+const CAMERAS = {tv: {reach: 19.5, up: 28, fov: 26, follow: .62}, close: {reach: 14.5, up: 20, fov: 30, follow: .8}, wide: {reach: 28.5, up: 36, fov: 27, follow: .45}};
+// Critically damped spring: starts and stops gently, never overshoots.
+const spring = (c, key, target, time, dt) => { const w = 2 / time, x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), v = c['v' + key] || 0, d = c[key] - target, t = (v + w * d) * dt; c['v' + key] = (v - w * t) * e; c[key] = target + (d + t) * e; };
+const TRAIL = 12, FRAMES = 170, STEP = 1 / 30, POSE = 72, REC = POSE + 4;
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q1 = new THREE.Quaternion();
 
 class Actor {
@@ -68,7 +70,7 @@ export class Match3D {
     this.lost = false; this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); this.canvas.addEventListener('webglcontextrestored', () => { this.lost = false; });
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(26, 16 / 9, .3, 700); this.stadium = new Stadium(this.scene);
     this.actors = new Map(); this.queue = []; this.S = 1.45; this.last = 0; this.prev = {}; this.cam = {x: 0, z: 0, reach: 20, shake: 0}; this.fade = 0; this.ratio = 1; this.slow = 0; this.samples = [];
-    this.ball = {x: 0, y: 0, z: 0, w: 0, spin: 0}; this.excite = {blue: .12, red: .12}; this.cine = null; this.mood = null;
+    this.ball = {x: 0, y: 0, z: 0, spin: 0}; this.history = []; this.lag = 0; this.excite = {blue: .12, red: .12}; this.cine = null; this.mood = null;
     this.ring = {head: 0, size: 0, t: 0, actors: [], ball: new Float32Array(FRAMES * 7)};
     this.marks(); this.applyLevel(); this.eye = new THREE.Vector3(0, 22, 42); this.aim = new THREE.Vector3();
   }
@@ -88,6 +90,12 @@ export class Match3D {
   marks() { // things painted on the grass: selection, targets, offside line
     const ring = (r0, r1, color, opacity) => { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color, transparent: true, opacity, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2})); m.position.y = .03; m.visible = false; m.renderOrder = 1; this.scene.add(m); return m; };
     this.selectRing = ring(.78, .95, '#ffffff', 1); this.pressRing = ring(.7, .84, '#ffffff', .55); this.targetRing = ring(.95, 1.2, '#ffd400', 1);
+    this.dropRing = ring(.62, .8, '#ffd400', 1); this.dropDot = ring(0, .16, '#ffd400', 1);
+    this.ballShade = new THREE.Mesh(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: '#000', transparent: true, opacity: .4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2})); this.ballShade.renderOrder = 1; this.scene.add(this.ballShade);
+    // A short white streak behind a fast ball, so the eye can follow it.
+    const tg = new THREE.BufferGeometry(), index = []; for (let i = 0; i < TRAIL - 1; i++) { const k = i * 2; index.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL * 6), 3)); tg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TRAIL * 8), 4)); tg.setIndex(index);
+    this.streak = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({color: '#ffffff', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false})); this.streak.frustumCulled = false; this.streak.visible = false; this.streak.renderOrder = 2; this.scene.add(this.streak); this.path = [];
     this.offside = new THREE.Mesh(new THREE.PlaneGeometry(.35, 50).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: '#ffd34d', transparent: true, depthWrite: false, toneMapped: false})); this.offside.position.y = .04; this.offside.visible = false; this.scene.add(this.offside);
     // Contact shadow; under floodlights also the faint shadows of the other masts.
     const shade = rays => {
@@ -237,12 +245,24 @@ export class Match3D {
       if (b.held || sp?.kind === 'throw') { owner.hands(v1); const f = sp ? .02 : .12; fx = v1.x + Math.sin(yaw) * f * S; fy = Math.max(R, v1.y + (sp ? .12 : .02) * S); fz = v1.z + Math.cos(yaw) * f * S; }
       else { const push = v > 1 ? .16 * clamp(v / 4, 0, 1) * (1 + Math.sin(owner.anim.phase * TAU * 2 + 1)) : 0, reach = (sp ? .34 : .40 + .05 * v) + push, side = owner.left ? .1 : -.1; fx = owner.x + (Math.sin(yaw) * reach + Math.cos(yaw) * side) * S; fz = owner.z + (Math.cos(yaw) * reach - Math.sin(yaw) * side) * S; }
     }
+    // After a kick the ball leaves the boot on contact and follows its real path,
+    // a few hundredths late, catching up on the way: it never jumps ahead.
+    const H = this.history; if (this.camSnap || owner || dead) { H.length = 0; this.lag = 0; } else {
+      this.clock = (this.clock || 0) + dt; H.push([this.clock, T.x, T.y, T.z]); while (H.length > 40) H.shift();
+      if (!this.strike) this.lag = Math.max(0, this.lag - dt * .28);
+      if (this.lag > 0) { const at = this.clock - this.lag; let i = H.length - 1; while (i > 0 && H[i][0] > at) i--; const a = H[i], c = H[Math.min(i + 1, H.length - 1)], k = c[0] > a[0] ? clamp((at - a[0]) / (c[0] - a[0]), 0, 1) : 0; T.x = lerp(a[1], c[1], k); T.y = lerp(a[2], c[2], k); T.z = lerp(a[3], c[3], k); }
+    }
     const hit = this.strike; if (hit) {
+      this.lag = Math.min(.14, this.lag + dt);
       hit.t -= dt; const a = hit.a, yaw = a.anim.yaw; if (hit.t <= 0 || owner || Math.hypot(T.x - a.x, T.z - a.z) > 9) this.strike = null;
       else { goal = 1; const side = (a.anim.action?.mirror ? .12 : -.12) * S; fx = a.x + (Math.sin(yaw) * .46 + 0) * S + Math.cos(yaw) * side; fy = R; fz = a.z + Math.cos(yaw) * .46 * S - Math.sin(yaw) * side; }
     }
-    const B = this.ball; if (this.camSnap) B.w = goal; B.w += (goal - B.w) * damp(goal ? b.held ? 26 : 15 : 16, dt); if (dead) B.w = 0;
-    this.moveBall(dt, lerp(T.x, fx, B.w), lerp(T.y, fy, B.w), lerp(T.z, fz, B.w), R);
+    // Whenever the ball changes hands (foot, glove, free flight) the gap to its new
+    // path closes smoothly.
+    const B = this.ball, O = this.gap ||= {x: 0, y: 0, z: 0, key: ''}, X = goal ? fx : T.x, Y = goal ? fy : T.y, Z = goal ? fz : T.z, key = [goal, b.held ? 1 : 0, this.strike ? 1 : 0, goal && owner ? owner.key : ''].join();
+    if (this.camSnap || dead) { O.x = O.y = O.z = 0; } else if (key !== O.key) { O.x = B.x - X; O.y = B.y - Y; O.z = B.z - Z; if (Math.hypot(O.x, O.z) > 12) O.x = O.y = O.z = 0; }
+    O.key = key; const keep = Math.exp(-(goal ? b.held ? 16 : 11 : 9) * dt); O.x *= keep; O.y *= keep; O.z *= keep;
+    this.moveBall(dt, X + O.x, Math.max(R, Y + O.y), Z + O.z, R); this.trace(dt, s);
     this.record(dt); this.track(dt, s);
     Object.assign(prev, {seen: true, owner: b.owner, held: b.held, z: b.z, kicker: b.kicker, shotTeam: b.shotTeam, sp: sp ? sp.kind : null, spTaker: sp?.taker, vx: b.vx, vy: b.vy, goalPause: s.goalPause, blue: s.score.blue, red: s.score.red, cards: s.cards});
   }
@@ -273,18 +293,40 @@ export class Match3D {
     const yaw = Math.atan2(b.vx, b.vy), away = wrap(yaw - a.anim.yaw), hands = prev.held && prev.owner === p;
     const online = b.shotTeam === undefined, far = Math.abs(toX(b.x)) > 15 && Math.sign(b.vx) === (p.team === 'blue' ? 1 : -1);
     let name = 'pass';
-    if (prev.sp === 'throw') name = 'throwIn'; else if (hands) name = b.vz > 130 && speed > 380 ? 'drive' : 'throwBall';
-    else if (prev.z > 17 && !prev.owner) name = 'header'; else if (b.shotTeam === p.team || online && speed > 430 && far) name = speed > 520 ? 'drive' : 'shoot'; else if (b.vz > 95) name = 'cross'; else if (speed > 470) name = 'shoot';
+    if (prev.sp === 'throw') name = 'throwIn'; else if (hands) name = b.vz > 130 && speed > 300 ? 'drive' : 'throwBall';
+    else if (prev.z > 17 && !prev.owner) name = 'header'; else if (b.shotTeam === p.team || online && speed > 395 && far) name = speed > 520 ? 'drive' : 'shoot'; else if (b.vz > 95) name = 'cross'; else if (speed > 430) name = 'shoot';
     const mirror = name === 'throwBall' ? false : away > .5 ? false : away < -.5 ? true : a.left; // inside of the far foot
     const foot = ['pass', 'cross', 'shoot', 'drive'].includes(name), lead = foot ? name === 'pass' ? .07 : .10 : .035; a.play(name, {mirror, at: Math.max(0, (actionInfo(name).contact || .06) - lead)});
-    if (foot && !hands && prev.owner === p) this.strike = {a, t: lead}; // the ball waits for the boot a.face(name === 'pass' ? a.anim.yaw + clamp(away, -1.2, 1.2) : yaw, .28);
-    if ((name === 'shoot' || name === 'drive') && speed > 380) { this.cam.shake = .5; this.excite[p.team] = Math.max(this.excite[p.team], .55); }
+    if (foot && !hands && prev.owner === p) this.strike = {a, t: lead}; // the ball waits for the boot
+    if (foot && !hands) a.face(name === 'pass' ? a.anim.yaw + clamp(away, -1.2, 1.2) : yaw, .28);
+    if ((name === 'shoot' || name === 'drive') && speed > 330) { this.cam.shake = .3; this.excite[p.team] = Math.max(this.excite[p.team], .55); }
   }
   moveBall(dt, x, y, z, R) {
     const B = this.ball, m = this.stadium.ball, dx = x - B.x, dz = z - B.z, d = Math.hypot(dx, dz);
     if (dt > 0 && d > .0005 && d < 4) { v1.set(dz / d, 0, -dx / d); q1.setFromAxisAngle(v1, Math.min(d / R, 1.1)); m.quaternion.premultiply(q1); }
     if (dt > 0) { B.vx = dx / dt; B.vz = dz / dt; B.vy = (y - B.y) / dt; }
-    B.x = x; B.y = y; B.z = z; m.position.set(x, y, z); m.scale.setScalar(R);
+    B.x = x; B.y = y; B.z = z; const k = this.ballScale(x, y, z, R); m.position.set(x, y + R * (k - 1), z); m.scale.setScalar(R * k);
+  }
+  // A real ball is a few pixels wide from the stand; keep it readable on small screens.
+  ballScale(x, y, z, R) {
+    const d = Math.hypot(this.eye.x - x, this.eye.y - y, this.eye.z - z), px = 2 * R * this.h / (2 * Math.tan(this.camera.fov * Math.PI / 360) * Math.max(1, d)); return clamp(clamp(7 + this.w * .0075, 10, 17) / Math.max(1, px), 1.12, 1.75);
+  }
+  trace(dt, s) { // streak, shadow and landing spot
+    const b = s.ball, B = this.ball, P = this.path, speed = Math.hypot(b.vx, b.vy) * M, r = this.stadium.ball.scale.x, high = clamp(b.z * ZS / 4, 0, 1);
+    this.ballShade.visible = true; this.ballShade.position.set(B.x, .035, B.z); this.ballShade.scale.setScalar(r * (1.05 + high * .8)); this.ballShade.material.opacity = .42 - high * .2;
+    if (this.strike) P.length = 0; else if (this.camSnap || b.owner || b.held) { if (P.length) P.shift(); } else if (dt > 0) { const l = P[P.length - 1]; if (l && Math.hypot(B.x - l[0], B.z - l[2]) > 3) P.length = 0; P.push([B.x, this.stadium.ball.position.y, B.z]); if (P.length > TRAIL) P.shift(); }
+    const show = this.streak.visible = P.length > 2, power = clamp((speed - 12) / 24, 0, 1);
+    if (show) {
+      const pos = this.streak.geometry.attributes.position, col = this.streak.geometry.attributes.color, n = P.length;
+      for (let i = 0; i < TRAIL; i++) {
+        const k = Math.min(i, n - 1), p = P[k], q = P[Math.min(k + 1, n - 1)], o = P[Math.max(0, k - 1)], f = k / (n - 1); v1.set(q[0] - o[0], q[1] - o[1], q[2] - o[2]); v2.set(this.eye.x - p[0], this.eye.y - p[1], this.eye.z - p[2]); v1.cross(v2); if (v1.lengthSq() < 1e-8) v1.set(0, 0, 0); else v1.setLength(r * .85 * f);
+        pos.setXYZ(i * 2, p[0] + v1.x, p[1] + v1.y, p[2] + v1.z); pos.setXYZ(i * 2 + 1, p[0] - v1.x, p[1] - v1.y, p[2] - v1.z); const a = f * f * .5 * power; col.setXYZW(i * 2, 1, 1, 1, a); col.setXYZW(i * 2 + 1, 1, 1, 1, a);
+      }
+      pos.needsUpdate = col.needsUpdate = true;
+    }
+    // Where a ball in the air comes down.
+    const g = 280, up = !b.owner && !s.setPiece && b.z > 0 && (b.vz * b.vz / (2 * g) + b.z > 22 || this.dropRing.visible) && !b.shotTeam; this.dropRing.visible = this.dropDot.visible = up && b.shotTeam !== undefined;
+    if (this.dropRing.visible) { const t = (b.vz + Math.sqrt(Math.max(0, b.vz * b.vz + 2 * g * b.z))) / g, k = (1 - Math.exp(-.12 * t)) / .12, x = clamp(toX(b.x + b.vx * k), -HALF.x, HALF.x), z = clamp(toZ(b.y + b.vy * k), -HALF.z, HALF.z); this.dropRing.position.x = this.dropDot.position.x = x; this.dropRing.position.z = this.dropDot.position.z = z; this.dropRing.scale.setScalar(this.S / 1.45 * (1 + clamp(t, 0, 1.5) * .7)); this.dropDot.scale.setScalar(this.S / 1.45); }
   }
   moveReferee(dt, s, ball) {
     const a = this.referee; if (!a) return; a.hidden = !!s.penalties; const S = this.S;
@@ -320,17 +362,22 @@ export class Match3D {
     const d = this.eye.distanceTo(this.aim), reach = clamp(d * Math.tan(c.fov * Math.PI / 360) * Math.max(1, c.aspect) * 1.55, 7, 46); this.stadium.focus(this.aim.x, clamp(this.aim.z, -14, 14), Math.ceil(reach / 4) * 4);
   }
   track(dt, s) {
-    const C = CAMERAS[this.options.camera] || CAMERAS.tv, wide = this.w / this.h, tall = wide < 1.25, b = this.ball, sel = this.actor(s.selected), c = this.cam;
-    let reach = C.reach * (tall ? .74 : wide > 2 ? 1.08 : 1) * (s.matchSize === 5 ? .94 : 1); const lead = clamp((b.vx || 0) * .22, -5, 5);
-    let tx = b.x + lead, tz = b.z * C.follow; if (sel) { tx = lerp(tx, sel.x, .22); tz = lerp(tz, sel.z * C.follow, .3); }
-    if (Math.abs(b.x) > 27) reach *= .94; const maxX = Math.max(0, HALF.x + 5 - reach);
+    const C = CAMERAS[this.options.camera] || CAMERAS.tv, wide = this.w / this.h, tall = wide < 1.25, b = this.ball, sel = this.actor(s.selected), c = this.cam, e = s.ball, free = !e.owner && !s.setPiece;
+    let reach = C.reach * (tall ? .76 : wide > 2 ? 1.08 : 1) * (s.matchSize === 5 ? .94 : 1);
+    // Look where the play is going: along the run of the carrier, or ahead of a pass.
+    const vx = (e.owner ? e.owner.vx : e.vx) * M || 0, vy = (e.owner ? e.owner.vy : e.vy) * M || 0, pace = clamp(Math.hypot(vx, vy) / 60, 0, 1);
+    let tx = b.x + clamp(vx * (free ? .30 : .26), -7, 7), tz = (b.z + clamp(vy * .2, -4, 4)) * C.follow; if (sel) { tx = lerp(tx, clamp(sel.x, b.x - reach, b.x + reach), .2); tz = lerp(tz, sel.z * C.follow, .22); }
+    if (free) reach *= 1 + pace * .14; if (Math.abs(b.x) > 27) reach *= .95;
     // In the attacking third the goal belongs in the picture; a shot is followed all the way.
-    const e = s.ball, team = e.owner?.team || e.lastTouch, g = team === 'red' ? -1 : 1, flying = !e.owner && e.shotTeam ? 1 : 0, w = Math.max(ease((b.x * g - 6) / 14), flying);
-    if (w > 0 && !s.setPiece) { tx = lerp(tx, g * (Math.max(b.x * g, 0) + HALF.x + 3) / 2, w); tx = clamp(tx, b.x - reach + 4, b.x + reach - 4); tz = lerp(tz, tz * .7, w); }
-    tx = clamp(tx, -maxX, maxX); tz = clamp(tz, -15, 12);
-    const k = this.camSnap ? 1 : damp(flying ? 4 : 2.6, dt); c.x = lerp(c.x, tx, k); c.z = lerp(c.z, tz, k); c.reach = lerp(c.reach, reach, this.camSnap ? 1 : damp(1.2, dt));
-    const up = (C.up + (tall ? 9 : 0)) * Math.PI / 180, D = c.reach / (Math.tan(C.fov * Math.PI / 360) * wide), eye = v1.set(c.x * .93, Math.sin(up) * D, c.z + Math.cos(up) * D).clone(), aim = new THREE.Vector3(c.x, tall ? .2 : 1.1, c.z - (tall ? .5 : 1.2));
-    this.stadium.showNear(false); this.shot(eye, aim, C.fov, dt, 14);
+    const team = e.owner?.team || e.lastTouch, g = team === 'red' ? -1 : 1, flying = !e.owner && e.shotTeam ? 1 : 0; c.goal = lerp(c.goal || 0, Math.max(ease((b.x * g - 6) / 14), flying) * g, this.camSnap ? 1 : damp(3, dt));
+    const w = Math.abs(c.goal), side = Math.sign(c.goal) || 1;
+    if (w > .01 && !s.setPiece) { tx = lerp(tx, side * (Math.max(b.x * side, 0) + HALF.x + 3) / 2, w); tz = lerp(tz, tz * .7, w); }
+    // The ball never leaves the middle of the frame.
+    tx = clamp(tx, b.x - reach * .62, b.x + reach * .62); const maxX = Math.max(0, HALF.x + 5 - reach); tx = clamp(tx, -maxX, maxX);
+    const rise = (C.up + (tall ? 9 : 0)) * Math.PI / 180, deep = reach / wide / Math.sin(rise); tz = clamp(tz, b.z - deep * .52, b.z + deep * .8); tz = clamp(tz, -15, 15);
+    if (this.camSnap || !(dt > 0)) { if (this.camSnap) { c.x = tx; c.z = tz; c.reach = reach; c.vx = c.vz = c.vreach = 0; } } else { const hurry = 1 + Math.max(0, Math.abs(b.x - c.x) / reach - .55) * 5; spring(c, 'x', tx, (flying ? .34 : .46) / hurry, dt); spring(c, 'z', tz, .5, dt); spring(c, 'reach', reach, .8, dt); }
+    const up = rise, D = c.reach / (Math.tan(C.fov * Math.PI / 360) * wide), eye = v1.set(c.x * .93, Math.sin(up) * D, c.z + Math.cos(up) * D).clone(), aim = new THREE.Vector3(c.x, tall ? .2 : 1.1, c.z - (tall ? .5 : 1.2));
+    this.stadium.showNear(false); this.shot(eye, aim, C.fov, dt, 30);
   }
   // ---- Recording for replays --------------------------------------------------
   record(dt) {
@@ -450,6 +497,7 @@ export class Match3D {
   info(s) {
     const g = this.g, w = this.w, h = this.h, S = this.S; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.clearRect(0, 0, w, h);
     this.selectRing.visible = this.pressRing.visible = this.targetRing.visible = this.offside.visible = false;
+    if (this.cine || s.penalties || s.ended) this.dropRing.visible = this.dropDot.visible = this.streak.visible = this.ballShade.visible = false;
     const live = !this.cine && !s.penalties, u = clamp(w / 900, .8, 1.25);
     if (live && !s.ended) {
       const sp = s.setPiece, sel = this.actor(s.selected), put = (m, a, k = 1) => { m.visible = true; m.position.x = a.group.position.x; m.position.z = a.group.position.z; m.scale.setScalar(S / 1.45 * k); };
@@ -457,6 +505,8 @@ export class Match3D {
       const target = this.actor(sp?.team === 'blue' ? sp.previewTarget || sp.target || sp.defaultTarget : s.ball.held && s.ball.owner?.team === 'blue' ? s.keeperPassTarget : null); if (target) { put(this.targetRing, target, 1 + Math.sin(this.last * .006) * .08); this.tag(target, target.name, '#ffd400', '#11151b', u); }
       if (s.offsideLine?.time > 0) { this.offside.visible = true; this.offside.position.x = toX(s.offsideLine.x); this.offside.material.opacity = clamp(s.offsideLine.time / 1.65, 0, 1); const p = this.project(this.offside.position.x, 0, -20); if (p) { this.block(p.x - 36, p.y - 34, 72, 24, '#ffd400'); this.text('Ofsayt', p.x, p.y - 21, 15, '#11151b', 'center', 800); } }
       const rival = this.actor(s.ball.owner); if (rival && rival !== sel && rival !== target) this.tag(rival, rival.name, this.kitOf(rival).main, this.labels[rival.team + (rival.role === 'gk' ? 'Gk' : '')], u * .95);
+      // Hollow triangle: the man the switch button would give.
+      const next = this.actor(s.nextSwitch), np = next && next !== sel && this.head(next, next === rival ? .8 : .22); if (np) { const k = 7 * u; g.beginPath(); g.moveTo(np.x, np.y); g.lineTo(np.x - k, np.y - k * 1.25); g.lineTo(np.x + k, np.y - k * 1.25); g.closePath(); g.lineJoin = 'miter'; g.strokeStyle = '#11151b'; g.lineWidth = 4.5 * u; g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 2.2 * u; g.stroke(); }
       this.radar(s, u); if (sel) this.selected(sel, s, u);
     }
     if (s.penalties && s.penalty && !s.penalty.locked) this.meter(s.penalty);

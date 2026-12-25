@@ -471,7 +471,7 @@ table{width:100%;border-collapse:collapse}
 /* Scrolling lists inside sheets and touch pads on the pitch. */
 #game,#joyZone,#joyZone *,#mobileButtons,#mobileButtons *{touch-action:none}
 @media (orientation:landscape){.endHead{position:sticky;top:0;align-self:start;height:100vh;height:100dvh}.resultActions{position:sticky;bottom:0;background:#fff;padding:12px 0 14px}}
-#liveStrip{gap:14px}#playerStatus{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}#liveStats{white-space:nowrap;flex:none}
+.view3dGrid+p{margin-top:12px}#liveStrip{gap:14px}#playerStatus{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}#liveStats{white-space:nowrap;flex:none}
 </style>
 </head>
 <body>
@@ -545,7 +545,7 @@ table{width:100%;border-collapse:collapse}
       </div><p id="onlineStatus" role="status" aria-live="polite">Host ol, arkadaşının odasına katıl veya rastgele rakip bul. Maçlar 3 dakika.</p>
       <section class="menuSection" id="onlineRankSection"><h3>Profil ve sıralama</h3><p id="onlineProfileInfo">Rastgele eşleşmeler derecelidir. Profilin bu tarayıcıda anonim olarak tutulur; ilk çevrimiçi maçında oluşur.</p><div class="menuActions"><button id="leaderboardBtn" type="button">Sıralamayı göster</button></div><ol id="leaderboardList" aria-live="polite"></ol></section>
 </section>
-      <section id="mainViewSettings" aria-labelledby="mainTabSettings" hidden><section class="menuSection"><h3>Maç görüntüsü</h3><div class="menuActions deviceToggles"><button id="view3dBtn" type="button" aria-pressed="true">3D maç: açık</button><button id="cinema3dBtn" type="button" aria-pressed="true">Seremoni ve gol tekrarı: açık</button></div><div class="view3dGrid"><label for="camera3dSelect">Kamera<select id="camera3dSelect"><option value="tv">Yayın</option><option value="close">Yakın</option><option value="wide">Geniş</option></select></label><label for="quality3dSelect">Görüntü kalitesi<select id="quality3dSelect"><option value="auto">Otomatik</option><option value="high">Yüksek</option><option value="medium">Orta</option><option value="low">Düşük · en akıcı</option></select></label></div><p id="view3dInfo" role="status"></p></section><section class="menuSection"><h3>Spiker</h3>      <div class="menuActions"><button id="menuCommentaryBtn" aria-pressed="true">Spiker: açık</button><button id="commentaryTestBtn">Sesi dene</button></div><div class="audioSettingsGrid"><label for="commentaryProfileSelect">Anlatım tarzı</label><select id="commentaryProfileSelect" aria-label="Spiker anlatım tarzı"><option value="balanced">Dengeli · Maç spikeri</option><option value="passionate">Coşkulu · Tribün heyecanı</option><option value="radio">Tok ses · Radyo anlatımı</option><option value="analyst">Sakin · Analist</option></select><label for="commentaryAllegianceSelect">Spikerin tuttuğu taraf</label><select id="commentaryAllegianceSelect"><option value="neutral">Tarafsız</option><option value="blue">Bizim takım</option><option value="red">Rakip takım</option></select><small id="commentaryAllegianceHint">Tek oyunculuda spikerin desteklediği tarafı seç.</small><label for="commentaryVoiceSelect">Spiker sesi</label><select id="commentaryVoiceSelect" aria-label="Spiker sesi"></select><p id="commentaryStatus" role="status">Türkçe sesli anlatım · 3.060 replik varyasyonu</p></div></section><section class="menuSection"><h3>Cihaz</h3><div class="menuActions deviceToggles"><button id="vibrationBtn" type="button" aria-pressed="true">Titreşim: açık</button><button id="wakeLockBtn" type="button" aria-pressed="true">Ekranı açık tut: açık</button><button id="scareBtn" type="button" aria-pressed="true">Maç sonu sürprizi: açık</button></div><p id="deviceInfo">Titreşim ve ekranı açık tutma yalnızca destekleyen telefon/tarayıcılarda çalışır. Maç sonu sürprizi 10 gol farkla kazanınca tam ekran görsel gösterir; kapatılabilir.</p></section><section class="menuSection"><h3>Başarımlar <span id="achievementCount"></span></h3><ul id="achievementList" class="achievementList"></ul></section><section class="menuSection"><h3>Kontroller ve yardım</h3><details id="keyboardSettings" class="helpDetails"><summary>Klavye ve tuş atamaları</summary><p>Bilgisayarda klavyeyle oyna. Bir tuş alanına tıkla, ardından istediğin tuşa bas. Her hareket için iki tuş seçebilirsin. Esc: atamayı iptal et · Delete: seçili atamayı temizle.</p><div class="keyBindingHeading"><span>Hareket</span><span>Birinci tuş</span><span>İkinci tuş</span></div><div id="keyBindingRows"></div><p id="keyBindingStatus" role="status" aria-live="polite"></p><button id="resetKeyBindings" type="button">Varsayılana dön</button></details><details class="helpDetails"><summary>Nasıl oynanır?</summary><p id="keyboardHelp"></p><p>Telefonda sol çubuğu ve sağdaki tuşları kullan. Şut yönünü hareket çubuğuyla belirle. Joystick’i dış kenarda 0,5 saniyeden uzun tutunca otomatik koşarsın. Yavaşlamak için çubuğu merkeze yaklaştır. Pas, ara pas ve orta: basılı tutarak güç biriktir, bırakınca vur. Kısa dokunuşlarda da mesafeye uygun hız kullanılır. Top rakipteyken: PAS → PRES (basılı tut), ŞUT → AYAKTA MÜDAHALE, ORTA → KAYARAK MÜDAHALE, ARA PAS → İKİNCİ PRES (basılı tut). Pres sırasında çubukla yön verebilirsin. İkinci pres en fazla 2,5 saniye sürer. Müdahaleler yalnızca erişilebilen topa işler; kaymayı kaçırınca toparlanmak zaman alır. Kaleciler iki takımda da otomatik çalışır. Oyuncu seçimi pas alıcısına ve topun gidişine göre yapılır. Gamepad: sol analog, A/✕ pas, B/○ şut, Y/△ ara pas, X/□ orta, analog dış kenarda 0,5 saniye: koşu; RT/R2 sprint, LB/L1 oyuncu değiştir.</p><p>Beraberlikte 30 saniye uzatma, ardından zamanlama barıyla penaltılar. Takımlar oyun içi seçim listesidir.</p></details>
+      <section id="mainViewSettings" aria-labelledby="mainTabSettings" hidden><section class="menuSection"><h3>Maç görüntüsü</h3><div class="menuActions deviceToggles"><button id="view3dBtn" type="button" aria-pressed="true">3D maç: açık</button><button id="cinema3dBtn" type="button" aria-pressed="true">Seremoni ve gol tekrarı: açık</button></div><div class="view3dGrid"><label for="camera3dSelect">Kamera<select id="camera3dSelect"><option value="tv">Yayın</option><option value="close">Yakın</option><option value="wide">Geniş</option></select></label><label for="quality3dSelect">Görüntü kalitesi<select id="quality3dSelect"><option value="auto">Otomatik</option><option value="high">Yüksek</option><option value="medium">Orta</option><option value="low">Düşük · en akıcı</option></select></label></div><p id="view3dInfo" role="status"></p></section><section class="menuSection"><h3>Savunmada oyuncu değişimi</h3><div class="view3dGrid"><label for="switchModeSelect">Otomatik değişim<select id="switchModeSelect"><option value="auto">Açık · akıllı seçim</option><option value="loose">Yalnız boş ve havadan toplar</option><option value="manual">Kapalı · ben seçerim</option></select></label></div><p>Değiştir düğmesi sıradaki en uygun oyuncuya geçer; onu başının üstündeki boş üçgen gösterir. Yön verirken basarsan o yöndeki oyuncu öne alınır. Çevrimiçi maçta akıllı seçim her zaman açıktır.</p></section><section class="menuSection"><h3>Spiker</h3>      <div class="menuActions"><button id="menuCommentaryBtn" aria-pressed="true">Spiker: açık</button><button id="commentaryTestBtn">Sesi dene</button></div><div class="audioSettingsGrid"><label for="commentaryProfileSelect">Anlatım tarzı</label><select id="commentaryProfileSelect" aria-label="Spiker anlatım tarzı"><option value="balanced">Dengeli · Maç spikeri</option><option value="passionate">Coşkulu · Tribün heyecanı</option><option value="radio">Tok ses · Radyo anlatımı</option><option value="analyst">Sakin · Analist</option></select><label for="commentaryAllegianceSelect">Spikerin tuttuğu taraf</label><select id="commentaryAllegianceSelect"><option value="neutral">Tarafsız</option><option value="blue">Bizim takım</option><option value="red">Rakip takım</option></select><small id="commentaryAllegianceHint">Tek oyunculuda spikerin desteklediği tarafı seç.</small><label for="commentaryVoiceSelect">Spiker sesi</label><select id="commentaryVoiceSelect" aria-label="Spiker sesi"></select><p id="commentaryStatus" role="status">Türkçe sesli anlatım · 3.060 replik varyasyonu</p></div></section><section class="menuSection"><h3>Cihaz</h3><div class="menuActions deviceToggles"><button id="vibrationBtn" type="button" aria-pressed="true">Titreşim: açık</button><button id="wakeLockBtn" type="button" aria-pressed="true">Ekranı açık tut: açık</button><button id="scareBtn" type="button" aria-pressed="true">Maç sonu sürprizi: açık</button></div><p id="deviceInfo">Titreşim ve ekranı açık tutma yalnızca destekleyen telefon/tarayıcılarda çalışır. Maç sonu sürprizi 10 gol farkla kazanınca tam ekran görsel gösterir; kapatılabilir.</p></section><section class="menuSection"><h3>Başarımlar <span id="achievementCount"></span></h3><ul id="achievementList" class="achievementList"></ul></section><section class="menuSection"><h3>Kontroller ve yardım</h3><details id="keyboardSettings" class="helpDetails"><summary>Klavye ve tuş atamaları</summary><p>Bilgisayarda klavyeyle oyna. Bir tuş alanına tıkla, ardından istediğin tuşa bas. Her hareket için iki tuş seçebilirsin. Esc: atamayı iptal et · Delete: seçili atamayı temizle.</p><div class="keyBindingHeading"><span>Hareket</span><span>Birinci tuş</span><span>İkinci tuş</span></div><div id="keyBindingRows"></div><p id="keyBindingStatus" role="status" aria-live="polite"></p><button id="resetKeyBindings" type="button">Varsayılana dön</button></details><details class="helpDetails"><summary>Nasıl oynanır?</summary><p id="keyboardHelp"></p><p>Telefonda sol çubuğu ve sağdaki tuşları kullan. Şut yönünü hareket çubuğuyla belirle. Joystick’i dış kenarda 0,5 saniyeden uzun tutunca otomatik koşarsın. Yavaşlamak için çubuğu merkeze yaklaştır. Pas, ara pas ve orta: basılı tutarak güç biriktir, bırakınca vur. Kısa dokunuşlarda da mesafeye uygun hız kullanılır. Top rakipteyken: PAS → PRES (basılı tut), ŞUT → AYAKTA MÜDAHALE, ORTA → KAYARAK MÜDAHALE, ARA PAS → İKİNCİ PRES (basılı tut). Pres sırasında çubukla yön verebilirsin. İkinci pres en fazla 2,5 saniye sürer. Müdahaleler yalnızca erişilebilen topa işler; kaymayı kaçırınca toparlanmak zaman alır. Kaleciler iki takımda da otomatik çalışır. Oyuncu seçimi pas alıcısına ve topun gidişine göre yapılır. Gamepad: sol analog, A/✕ pas, B/○ şut, Y/△ ara pas, X/□ orta, analog dış kenarda 0,5 saniye: koşu; RT/R2 sprint, LB/L1 oyuncu değiştir.</p><p>Beraberlikte 30 saniye uzatma, ardından zamanlama barıyla penaltılar. Takımlar oyun içi seçim listesidir.</p></details>
       <details class="helpDetails"><summary>3D model, hareket ve yazı tipi kaynakları</summary><p>Oyuncu gövdesi, yüz, saç ve kumaş verisi: <a href="http://www.makehumancommunity.org/" target="_blank" rel="noopener">MakeHuman</a> topluluğu, CC0 (kamu malı). 3D motoru: <a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a>, MIT lisansı. Hareketler: <a href="http://mocap.cs.cmu.edu/" target="_blank" rel="noopener">CMU Graphics Lab Motion Capture Database</a> kayıtlarından uyarlandı (NSF EIA-0196217 desteğiyle oluşturulmuştur; BVH dönüşümü: B. Hahne). Yazı tipleri: Anybody ve Archivo, SIL Open Font License 1.1. Oyuncu görünümleri boy, ten, saç ve sakal bilgisiyle elle hazırlanmış benzetmelerdir; yüz taraması veya fotoğraf kullanılmaz. Oyun EA veya herhangi bir kulüple bağlantılı değildir.</p></details>
       <details class="helpDetails"><summary>Ses kaynağı ve lisans</summary><p>Gömülü erkek ses: Piper tr_TR-dfki-medium modeliyle üretilen sentetik Türkçe konuşma. Kaynak veri: © 2009 DFKI GmbH, <a href="https://github.com/marytts/dfki-ot-data/" target="_blank" rel="noopener">DFKI OT</a>. Ses verileri ve bu oyundaki dönüştürülmüş kayıtlar: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> (atıf, ticari olmayan kullanım, aynı lisansla paylaşım). Kayıtlar sentezlendi, sessizlikleri kısaltıldı ve MP3 biçimine çevrildi.</p></details></section></section>
       <footer class="menuSection" id="offlineDownloadSection"><button type="button" id="offlineDownloadBtn">Çevrim dışı oynamak için HTML indir</button><p id="offlineDownloadStatus" role="status" aria-live="polite">Kadrolar ve gömülü sesler tek dosyada. İndirmek için internet gerekir; dosyayı sonra çevrim dışı açabilirsin.</p></footer>
@@ -1096,8 +1096,8 @@ function actionChoice(options){
 function keeperSkills(gk){
  const rating=Number(gk.roster?.overall??gk.overall);
  const q=clamp(((Number.isFinite(rating)?rating:65)-50)/45,0,1);
- return {reaction:lerp(.34,.16,q),movement:lerp(.34,.63,q),
-  diveSpeed:lerp(150,232,q),diveReach:lerp(27,53,q),
+ return {reaction:lerp(.54,.23,q),movement:lerp(.27,.50,q),
+  diveSpeed:lerp(90,152,q),diveReach:lerp(27,53,q),
   handRadius:lerp(2.5,4.5,q),catchLimit:lerp(190,340,q),
   recovery:lerp(2.5,1.85,q)};
 }
@@ -1157,7 +1157,7 @@ function resolveKeeperContact(gk,contact){
  if(!contact.hit)return false;
  const speed=Math.hypot(ball.vx,ball.vy),skill=keeperSkills(gk);
  const tight=contact.body<gk.r+ball.r-5;
- const catchLimit=Math.max(620,skill.catchLimit);
+ const catchLimit=Math.max(430,skill.catchLimit);
  countSave(gk);ball.lastTouch=gk.team;passAssist=null;
  if((contact.touchingBody||contact.hand<ball.r+skill.handRadius*.8)&&speed<catchLimit&&ball.z<=26){
   gainPossession(gk,false);gk.diveTime=0;
@@ -6470,60 +6470,128 @@ function nearestPlayer(teamArr, x=ball.x, y=ball.y, includeGK=true){
   return best;
 }
 
-let switchCooldown=0, switchCandidate=null, switchCandidateTime=0;
+// 'auto': also follows the opponent's dribble and passes. 'loose': only loose balls
+// and balls in the air. 'manual': only when the player asks.
+let switchMode='auto';
+const newSwitch=()=>({lock:0,cool:0,candidate:null,time:0,owner:null,pass:null,last:null,lastTime:0,glide:0,stick:{x:0,y:0},seen:[],seenTime:0,next:null});
+let switching=newSwitch();
 let defensivePress=false, supportPresser=null, supportPressTime=0, supportPressCooldown=0;
 const defensiveLatch={pass:false,through:false,cross:false,shoot:false};
 function defendingControls(){return !setPiece&&!(ball.owner?.team==='blue');}
-function selectionScore(p){
- if(p.role==='gk')return Infinity;
- const speed=Math.max(60,p.speed*(.85+.15*p.stamina));
- let score=Infinity;
- if(ball.owner){
-  const c=ball.owner,tx=clamp(c.x+c.vx*.30-28,FIELD.l,FIELD.r),ty=clamp(c.y+c.vy*.30,FIELD.t,FIELD.b);
-  score=dist(p.x,p.y,tx,ty)/speed;
-  if(p.x>c.x+12)score+=.42; // Prefer the defender between the runner and our goal.
-  if(c.x<FIELD.cx&&p.role==='def')score-=.10;
- }else{
-  for(let t=.12;t<=1.21;t+=.12){
-   const drag=(1-Math.exp(-.6*t))/.6;
-   const x=clamp(ball.x+ball.vx*drag,FIELD.l,FIELD.r),y=clamp(ball.y+ball.vy*drag,FIELD.t,FIELD.b);
-   if(ball.z+ball.vz*t-140*t*t>12)continue;
-   const arrival=dist(p.x,p.y,x,y)/speed;
-   score=Math.min(score,Math.max(t,arrival)+Math.max(0,arrival-t)*.5);
-  }
-  if(!Number.isFinite(score))score=dist(p.x,p.y,ball.x,ball.y)/speed;
+// Seconds this player needs to a spot, counting the way he is already running.
+function timeTo(p,x,y){
+ const top=Math.max(60,p.speed*1.05*(.85+.15*p.stamina)),dx=x-p.x-p.vx*.16,dy=y-p.y-p.vy*.16,d=Math.hypot(dx,dy);
+ const v=Math.hypot(p.vx,p.vy),away=v>25&&d>8?(1-(p.vx*dx+p.vy*dy)/(v*d))*.5:0;
+ return d/top+away*Math.min(1,v/top)*.32+(p.slideTime>0?.8:0)+(p.recoverTime||0);
+}
+// Where the free ball will be, in steps of a tenth of a second.
+function ballPath(){
+ const path=[],ground=-Math.log(.988)*60;let x=ball.x,y=ball.y,z=ball.z,vx=ball.vx,vy=ball.vy,vz=ball.vz;
+ for(let t=.1;t<=2.01;t+=.1){
+  x+=vx*.1;y+=vy*.1;z=Math.max(0,z+vz*.1-BALL_GRAVITY*.005);vz=z>0?vz-BALL_GRAVITY*.1:0;
+  const k=Math.exp(-(z>0?.12:ground)*.1);vx*=k;vy*=k;
+  if(x<FIELD.l||x>FIELD.r||y<FIELD.t||y>FIELD.b)break;
+  path.push({t,x,y,z});
  }
- return score+(p.slideTime>0?.8:0)+(p.recoverTime||0);
+ if(!path.length)path.push({t:.1,x:clamp(ball.x,FIELD.l,FIELD.r),y:clamp(ball.y,FIELD.t,FIELD.b),z:0});
+ return path;
 }
-function bestDefender(exclude=null){
- return blue.filter(p=>p.role!=='gk'&&p!==exclude).sort((a,b)=>selectionScore(a)-selectionScore(b))[0]||selected;
+// How soon this player can matter: win the ball, or stand between it and his goal.
+function selectionScore(p,path=ball.owner?null:ballPath()){
+ if(p.role==='gk')return Infinity;
+ const team=p.team,dir=team==='blue'?1:-1,mine=localX(team,p.x),guard=(q,t)=>{
+  const x=clamp(q.x+q.vx*t-dir*26,FIELD.l,FIELD.r),y=clamp(q.y+q.vy*t+(FIELD.cy-q.y)*.06,FIELD.t,FIELD.b);
+  // Chasing from behind rarely works; the man between runner and goal is the one to have.
+  const behind=mine-localX(team,q.x)-10;
+  return timeTo(p,x,y)+(behind>0?.30+Math.min(.45,behind/260):0)-(p.role==='def'&&localX(team,q.x)<FIELD.cx?.10:0);
+ };
+ if(ball.owner)return guard(ball.owner,clamp(timeTo(p,ball.owner.x,ball.owner.y)*.6,.12,.6));
+ let win=Infinity,caught=Infinity;
+ for(const s of path){
+  if(s.z>14)continue;
+  const arrive=timeTo(p,s.x,s.y);win=Math.min(win,Math.max(s.t,arrive)+Math.max(0,arrive-s.t)*.5);
+  if(arrive<=s.t){caught=s.t;break;}
+ }
+ if(!Number.isFinite(win)){const end=path[path.length-1];win=Math.max(end.t,timeTo(p,end.x,end.y));}
+ // A pass between opponents: beat the receiver to it, or be the one who meets him.
+ const receiver=passAssist&&passAssist.team!==team?passAssist.target:null;
+ if(receiver){
+  const spot=path.reduce((a,s)=>dist(s.x,s.y,receiver.x,receiver.y)<dist(a.x,a.y,receiver.x,receiver.y)?s:a,path[0]);
+  return caught<spot.t-.05?caught:.25+guard({x:spot.x,y:spot.y,vx:0,vy:0},0);
+ }
+ return win;
 }
-function cycleSelected(){
+function switchRanking(side,exclude=null){
+ const path=ball.owner?null:ballPath();
+ return squad(side).filter(p=>p.role!=='gk'&&p!==exclude).map(p=>({p,s:selectionScore(p,path)})).sort((a,b)=>a.s-b.s);
+}
+function bestDefender(exclude=null){return switchRanking('blue',exclude)[0]?.p||selected;}
+// Pressing the button walks through the useful players, best first; the stick
+// breaks near ties, so pointing at a man picks him.
+function switchByHand(side,current,sw,stick){
+ if(!(sw.seenTime>0))sw.seen=[];
+ if(current&&!sw.seen.includes(current))sw.seen.push(current);
+ let list=switchRanking(side,current);if(!list.length)return current;
+ const fresh=list.filter(o=>!sw.seen.includes(o.p)).slice(0,5);if(!fresh.length||sw.seen.length>4){sw.seen=[current];}else list=fresh;
+ const pull=Math.hypot(stick?.x||0,stick?.y||0)>.35&&current?norm(stick.x,stick.y):null;
+ const value=o=>{if(!pull)return o.s-(o.p===sw.next?.15:0);const n=norm(o.p.x-current.x,o.p.y-current.y);return o.s-(n.x*pull.x+n.y*pull.y)*.30;};
+ const chosen=list.reduce((a,o)=>value(o)<value(a)?o:a,list[0]).p;
+ sw.seen.push(chosen);sw.seenTime=1.4;sw.lock=1.25;sw.cool=.65;sw.candidate=null;sw.time=0;sw.next=null;
+ handOver(sw,current,stick);return chosen;
+}
+// The stick was pushed for the previous player: the new one eases into it.
+function handOver(sw,from,stick){sw.last=from;sw.lastTime=1;sw.glide=.32;sw.stick={x:stick?.x||0,y:stick?.y||0};}
+function switchPlayer(side,current,sw,dt,stick,mode='auto',pressing=false){
+ for(const key of ['cool','lastTime','glide','seenTime'])sw[key]=Math.max(0,sw[key]-dt);
+ if(setPiece){sw.next=null;return current;}
+ const owner=ball.owner,own=owner?.team===side,pass=owner?null:passAssist;
+ const turnover=!!owner&&!own&&sw.owner?.team!==owner.team,played=!!pass&&pass.team!==side&&pass!==sw.pass;
+ if(owner)sw.owner=owner;sw.pass=pass;
+ if(own){sw.next=null;sw.candidate=null;sw.glide=0;return owner;}
+ if(!owner&&ball.shotTeam===side&&current)return current; // stay with the shooter until the shot is over
+ // Straight to the man the pass is meant for, also while a lofted ball travels.
+ if(pass?.team===side&&pass.target&&pass.target.role!=='gk'&&sw.lock<=0){sw.next=null;if(current!==pass.target)sw.cool=.35;return pass.target;}
+ const ranking=switchRanking(side);if(!ranking.length)return current;
+ const best=ranking[0],now=ranking.find(o=>o.p===current);
+ if(!now){sw.cool=.5;handOver(sw,null,stick);sw.glide=0;return best.p;}
+ // Preview of the next man for the button; it only moves for a clearly better one.
+ const others=ranking.filter(o=>o.p!==current),shown=others.find(o=>o.p===sw.next);
+ if(!shown||others[0].s+.14<shown.s)sw.next=others[0].p;
+ if(turnover||played)sw.cool=Math.min(sw.cool,.12);
+ if(mode==='manual'||mode==='loose'&&owner||sw.lock>0||sw.cool>0||current.slideTime>0||current.tackleTime>0){sw.candidate=null;sw.time=0;return current;}
+ // Nobody wants to lose a player he is steering into a duel, or see the pick flicker.
+ const reach=dist(current.x,current.y,ball.x,ball.y),push=Math.hypot(stick?.x||0,stick?.y||0)>.3?norm(stick.x,stick.y):null,to=norm(ball.x-current.x,ball.y-current.y);
+ const beaten=!!owner&&localX(side,current.x)>localX(side,owner.x)+14; // the runner is past him
+ let margin=owner?.30:pass?.21:.20;
+ if(pressing)margin+=.18;
+ if(!beaten&&push&&push.x*to.x+push.y*to.y>.5&&now.s<1.1)margin+=.14;
+ if(!beaten&&reach<52)margin+=.22;
+ if(best.p===sw.last&&sw.lastTime>0)margin+=.25;
+ if(best.p===current||best.s+margin>=now.s){sw.candidate=null;sw.time=0;return current;}
+ if(sw.candidate!==best.p){sw.candidate=best.p;sw.time=0;}
+ sw.time+=dt;
+ if(sw.time<(pass?.07:turnover?.12:.16))return current;
+ sw.candidate=null;sw.time=0;sw.cool=.55;handOver(sw,current,stick);return best.p;
+}
+// For a moment after a switch the run already under way counts more than a stick
+// that was pushed for somebody else; a new push of the stick takes over at once.
+function easeStick(p,inp,sw){
+ if(!(sw.glide>0)||!p||ball.owner===p)return inp;
+ const size=Math.hypot(inp.x,inp.y),old=Math.hypot(sw.stick.x,sw.stick.y),v=Math.hypot(p.vx,p.vy);
+ if(size>.2&&(old<=.2||(inp.x*sw.stick.x+inp.y*sw.stick.y)/(size*old)<.85)){sw.glide=0;return inp;}
+ const k=sw.glide/.32;let gx=0,gy=0;
+ if(size>.2){const o=ball.owner||ball,n=norm(o.x+(o.vx||0)*.3-p.x,o.y+(o.vy||0)*.3-p.y);gx=n.x*size;gy=n.y*size;}
+ else if(v>30){gx=p.vx/v*.6;gy=p.vy/v*.6;}
+ return {...inp,x:lerp(inp.x,gx,k),y:lerp(inp.y,gy,k)};
+}
+function cycleSelected(stick=null){
  if(setPiece)return;
  if(ball.owner?.team==='blue'){selected=ball.owner;return;}
- selected=bestDefender(selected);manualLock=1.25;switchCooldown=.65;
- switchCandidate=null;switchCandidateTime=0;
+ const axis=keyboardAxis();selected=switchByHand('blue',selected,switching,stick||{x:axis.x+mobile.x,y:axis.y+mobile.y});manualLock=switching.lock;
 }
-function updateAutoSelect(dt){
+function updateAutoSelect(dt,stick=null){
  manualLock=Math.max(0,manualLock-dt);keeperControlLock=Math.max(0,keeperControlLock-dt);
- switchCooldown=Math.max(0,switchCooldown-dt);
- if(setPiece)return;
- if(ball.owner?.team==='blue'){selected=ball.owner;switchCandidate=null;return;}
- if(!ball.owner&&ball.shotTeam==='blue'&&selected)return; // stay with the shooter until the shot is over
- // Switch straight to the intended receiver, including while a lofted pass travels.
- if(!ball.owner&&passAssist?.team==='blue'&&passAssist.target?.role!=='gk'&&manualLock<=0){
-  if(selected!==passAssist.target){selected=passAssist.target;switchCooldown=.65;}
-  return;
- }
- const best=bestDefender();
- if(!selected||selected.role==='gk'){selected=best;switchCooldown=.5;return;}
- if(manualLock>0||switchCooldown>0||selected.slideTime>0)return;
- const margin=defensivePress?.50:.28;
- if(best!==selected&&selectionScore(best)+margin<selectionScore(selected)){
-  if(switchCandidate!==best){switchCandidate=best;switchCandidateTime=0;}
-  switchCandidateTime+=dt;
-  if(switchCandidateTime>=.18){selected=best;switchCooldown=.65;switchCandidate=null;switchCandidateTime=0;}
- }else{switchCandidate=null;switchCandidateTime=0;}
+ switching.lock=manualLock;selected=switchPlayer('blue',selected,switching,dt,stick,switchMode,defensivePress);
 }
 function startDefensiveTackle(p,sliding,aim){
  if(!p||p.role==='gk'||setPiece||goalPause>0||state!=='playing'||(!onlineServer?!defendingControls():ball.owner?.team===p.team)||p.tackleCD>0||p.recoverTime>0)return false;
@@ -7022,9 +7090,9 @@ function callOffside(team, target){
 function passSpeed(distance,power,through=false){
  // Exponential ground drag: solve for a speed that reaches the receiver in
  // a useful time even on a tap, then increase pace with held power.
- const time=clamp(.30+distance/640,.40,1.35),drag=-Math.log(.988)*60;
+ const time=clamp(.46+distance/410,.56,1.9),drag=-Math.log(.988)*60;
  const base=distance*drag/(1-Math.exp(-drag*time));
- return clamp(base*(1+clamp(power,0,1)*.48)+(through?35:0),205,1050);
+ return clamp(base*(1+clamp(power,0,1)*.36)+(through?20:0),150,600);
 }
 function chooseCrossTarget(p){
  let target=null,best=-Infinity;const opponents=squad(otherTeam(p.team));
@@ -7063,8 +7131,8 @@ function crossBall(p,power=.25,targetOverride=null){
  tx=clamp(tx,FIELD.l+28,FIELD.r-28);ty=clamp(ty,FIELD.t+28,FIELD.b-28);
  const travel=dist(ball.x,ball.y,tx,ty),n=norm(tx-ball.x,ty-ball.y);
  if(travel<30)return passBall(p,false,target,power);
- const desired=clamp(.75+travel/1000,.8,1.5),drag=.12;
- const speed=travel*drag/(1-Math.exp(-drag*desired))*(1+clamp(power,0,1)*.46);
+ const desired=clamp(.85+travel/800,.95,1.8),drag=.12;
+ const speed=travel*drag/(1-Math.exp(-drag*desired))*(1+clamp(power,0,1)*.32);
  const flight=-Math.log(1-drag*travel/speed)/drag;
  ball.kicker=p;ball.kickerCleared=false;
  ball.owner=null;ball.vx=n.x*speed;ball.vy=n.y*speed;ball.z=.5;ball.vz=280*flight/2;ball.pickupDelay=.04;
@@ -7148,7 +7216,7 @@ function shootBall(p, power=0.65, aimX=0, aimY=0, ai=null){
   power=clamp(power,0,1);
   // Without an up/down direction the striker picks the open corner himself.
   let aim=clamp(aimY,-1,1);
-  if(human)aim=Math.abs(aim)<.28?(planAIShot(p)?.aim??0)*.86:Math.sign(aim)*lerp(.42,.73,(Math.abs(aim)-.28)/.72);
+  if(human)aim=Math.abs(aim)<.28?(planAIShot(p)?.aim??0)*.86:Math.sign(aim)*lerp(.40,.62,(Math.abs(aim)-.28)/.72);
   // What makes a shot hard: distance, a defender in the way, full speed, a turned body and brute force.
   const marker=nearestPlayer(squad(otherTeam(team)),p.x,p.y,false),near=marker?dist(p.x,p.y,marker.x,marker.y):200;
   const far=clamp((goalDist-190)/280,0,1),pressed=clamp((62-near)/40,0,1),pace=clamp(Math.hypot(p.vx,p.vy)/180,0,1);
@@ -7159,13 +7227,13 @@ function shootBall(p, power=0.65, aimX=0, aimY=0, ai=null){
   let targetY=GOAL.cy+aim*half+rnd(-err,err);
   if(!Number.isFinite(targetY))targetY=GOAL.cy;
   targetY=clamp(targetY,GOAL.top-70,GOAL.bot+70);
-  const force=clamp((610+power*450)*(1-(ownHalf?.12:0)),560,1080);
+  const force=clamp((400+power*265)*(1-(ownHalf?.12:0)),380,665);
   const dx=targetX-ball.x,dy=targetY-ball.y,travel=Math.hypot(dx,dy),n=norm(dx,dy);
   const height=Math.max(0,shotHeight(power)+(power<.42?0:rnd(-1,1)*(3+far*7+pressed*5+Math.max(0,power-OVERHIT)*90)/profile(p).shot));
   const drag=height>0?.12:-Math.log(.988)*60,flight=-Math.log(Math.max(.05,1-drag*travel/force))/drag;
   // From an angle the ball starts outside the far post and bends in.
   const side=Math.sign(targetY-p.y),angle=clamp((Math.abs(p.y-GOAL.cy)-40)/110,0,1);
-  const bend=power>.3&&power<.88&&side!==0?-side*angle*clamp(profile(p).shot,.6,1.3)*210:0,start=-bend*flight*.5;
+  const bend=power>.3&&power<.88&&side!==0?-side*angle*clamp(profile(p).shot,.6,1.3)*92:0,start=-bend*flight*.5;
   ball.kicker=p;ball.kickerCleared=false;
   passAssist = null;
   ball.owner=null;ball.pickupDelay=.035;
@@ -7194,10 +7262,10 @@ function planAIShot(p){
  const goalAngle=Math.abs(Math.atan2(GOAL.bot-p.y,Math.abs(goalX-p.x))-Math.atan2(GOAL.top-p.y,Math.abs(goalX-p.x)));
  let best=null;
  // Compare five goal-mouth targets, including the centre for an empty goal.
- for(const aim of [-.74,-.38,0,.38,.74]){
+ for(const aim of [-.66,-.36,0,.36,.66]){
   const targetY=GOAL.cy+aim*(GOAL.bot-GOAL.top)*.5;
   const dx=goalX-p.x,dy=targetY-p.y,ll=dx*dx+dy*dy;
-  const travel=Math.sqrt(ll)/740;
+  const travel=Math.sqrt(ll)/570;
   let lane=1,keeperGap=1;
   for(const o of opponents){
    if(o.role==='gk')continue;
@@ -7457,7 +7525,7 @@ function updateBallStep(dt){
     }
     const min=p.r+ball.r;
     if(d<min+3&&p.cooldown<=0){
-      if(!block&&(Math.hypot(ball.vx-p.vx,ball.vy-p.vy)<470||d<min-3)){
+      if(!block&&(Math.hypot(ball.vx-p.vx,ball.vy-p.vy)<370||d<min-3)){
         const old = ball.owner;
         gainPossession(p, old && old.team!==p.team);
       }else{
@@ -7814,9 +7882,9 @@ function updateGame(dt){
 
   updatePossession(dt);
   if(simulationMode==='manual'){
-  if(inp.qPressed)cycleSelected();
-  updateAutoSelect(dt);
-  const movementInput=handleDefense(inp,dt);
+  if(inp.qPressed)cycleSelected(inp);
+  updateAutoSelect(dt,inp);
+  const movementInput=handleDefense(easeStick(selected,inp,switching),dt);
   const selectedIsFreeKeeper = selected && selected.role==='gk' && ball.owner!==selected;
   if(passAssist && passAssist.team==='blue' && passAssist.target===selected && !ball.owner && (passAssist.direct||Math.hypot(inp.x,inp.y)<.1)){
     moveToward(selected, passAssist.x, passAssist.y, dt, passAssist.through ? 1.28 : 1.18, 4);
@@ -8315,6 +8383,7 @@ function drawPlayer(p){
     ctx.strokeStyle='#ffd76a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,p.r+10,0,TAU);ctx.stroke();
   }
   ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(p.x+3*PLAYER_SCALE,p.y+7*PLAYER_SCALE,p.r+2*PLAYER_SCALE,p.r*.65,0,0,TAU);ctx.fill();
+  if(p===switching.next&&!net.active&&defendingControls()){ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y-p.r-9);ctx.lineTo(p.x-6,p.y-p.r-18);ctx.lineTo(p.x+6,p.y-p.r-18);ctx.closePath();ctx.stroke();}
   if(isSel){
     ctx.strokeStyle='#d0ff87';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p.x,p.y,p.r+6,0,TAU);ctx.stroke();
     ctx.fillStyle='#d0ff87';ctx.beginPath();ctx.moveTo(p.x,p.y-p.r-10);ctx.lineTo(p.x-5,p.y-p.r-18);ctx.lineTo(p.x+5,p.y-p.r-18);ctx.fill();
@@ -8549,7 +8618,7 @@ const view3d={
   if(this.teams?.id!==key)this.teams={id:key,blue:team('blue'),red:team('red')};
   const charge=net.active&&net.phase==='playing'&&selected?Object.keys(net.buttonAt).map(kind=>({kind,power:clamp((performance.now()-net.buttonAt[kind])/900,0,1)}))[0]:kickCharge;
   const phone=innerWidth<=800||matchMedia('(pointer:coarse)').matches,tall=phone&&innerHeight>innerWidth;
-  return {players,ball,selected,supportPresser,setPiece,keeperPassTarget,offsideLine,charge,score,goalPause,matchSize,teams:this.teams,penalty,
+  return {players,ball,selected,supportPresser,nextSwitch:!net.active&&state==='playing'&&defendingControls()?switching.next:null,receiver:passAssist&&!ball.owner?passAssist:null,setPiece,keeperPassTarget,offsideLine,charge,score,goalPause,matchSize,teams:this.teams,penalty,
    paused:state==='paused',ended:state==='ended',winner:penaltyResult?.winner||(score.blue>score.red?'blue':score.red>score.blue?'red':null),
    penalties:!!penalty&&(state==='penalties'||state==='paused'&&pausedFrom==='penalties'),cards:stats.cards.length,clock:minuteMark(),local:!net.active,
    booked:p=>!!bookings[p.team+':'+p.roster?.id],radar:tall?{w:112,x:8,y:-8}:phone?{w:104,x:'center',y:-36}:{w:176,x:-18,y:-40}};
@@ -8588,7 +8657,7 @@ function loop(now){
 function clearInput(){
   lastPassAim=null;suppressedKeyCodes.clear();
   for(const kind of Object.keys(defensiveLatch))defensiveLatch[kind]=false;
-  defensivePress=false;supportPresser=null;supportPressTime=0;supportPressCooldown=0;switchCooldown=0;switchCandidate=null;switchCandidateTime=0;
+  defensivePress=false;supportPresser=null;supportPressTime=0;supportPressCooldown=0;switching=newSwitch();
   for(const key of Object.keys(keys)) delete keys[key];
   for(const key of Object.keys(prev)) prev[key]=false;
   lastKeeperSave=false;kickCharge=null;sprintHold=0;autoSprinting=false;
@@ -8683,7 +8752,7 @@ function tone(freq,duration,volume=.06){
   }catch(e){}
 }
 function saveSettings(){
-  try{localStorage.setItem('miniSaha.settings.v2',JSON.stringify({blue:teamChoice.blue,red:teamChoice.red,difficulty:el.diff.value,duration:document.getElementById('duration').value,tactic,soundEnabled,commentatorEnabled,commentaryVoiceChoice,embeddedVoiceVersion:1,commentaryProfile,commentaryProfileVoices,commentaryAllegiance,matchSize,formation,formation5,keyBindings,vibrationEnabled,wakeLockEnabled,scareEnabled,view3d:{enabled:view3d.enabled,cinema:view3d.cinema,camera:view3d.camera,quality:view3d.quality}}));}catch(e){}
+  try{localStorage.setItem('miniSaha.settings.v2',JSON.stringify({blue:teamChoice.blue,red:teamChoice.red,difficulty:el.diff.value,duration:document.getElementById('duration').value,tactic,soundEnabled,commentatorEnabled,commentaryVoiceChoice,embeddedVoiceVersion:1,commentaryProfile,commentaryProfileVoices,commentaryAllegiance,matchSize,formation,formation5,keyBindings,vibrationEnabled,wakeLockEnabled,scareEnabled,switchMode,view3d:{enabled:view3d.enabled,cinema:view3d.cinema,camera:view3d.camera,quality:view3d.quality}}));}catch(e){}
 }
 function recordMatch(){
   if(historySaved) return;
@@ -8765,6 +8834,7 @@ function initEnhancements(){
       formation5=formationKeys(5).includes(s.formation5)?s.formation5:'5';
       tactic=['balanced','attack','defend'].includes(s.tactic)?s.tactic:'balanced';soundEnabled=s.soundEnabled===true;commentatorEnabled=s.commentatorEnabled!==false;
       if(['neutral','blue','red'].includes(s.commentaryAllegiance))commentaryAllegiance=s.commentaryAllegiance;
+      if(['auto','loose','manual'].includes(s.switchMode))switchMode=s.switchMode;
       vibrationEnabled=s.vibrationEnabled!==false;wakeLockEnabled=s.wakeLockEnabled!==false;scareEnabled=s.scareEnabled!==false;
       if(s.view3d&&typeof s.view3d==='object'){view3d.enabled=s.view3d.enabled!==false;view3d.cinema=s.view3d.cinema!==false;if(['tv','close','wide'].includes(s.view3d.camera))view3d.camera=s.view3d.camera;if(['auto','high','medium','low'].includes(s.view3d.quality))view3d.quality=s.view3d.quality;}
       if(COMMENTARY_PROFILES[s.commentaryProfile])commentaryProfile=s.commentaryProfile;
@@ -8790,6 +8860,7 @@ function initEnhancements(){
   sound.addEventListener('click',()=>{soundEnabled=!soundEnabled;soundLabel();saveSettings();tone(440,.08);});
   const toggles=[['vibrationBtn','Titreşim',()=>vibrationEnabled,v=>{vibrationEnabled=v;if(v)haptic(30);}],['wakeLockBtn','Ekranı açık tut',()=>wakeLockEnabled,v=>{wakeLockEnabled=v;syncWakeLock();}],['scareBtn','Maç sonu sürprizi',()=>scareEnabled,v=>{scareEnabled=v;}],['view3dBtn','3D maç',()=>view3d.enabled,v=>{view3d.enabled=v;view3d.load();view3dNote();}],['cinema3dBtn','Seremoni ve gol tekrarı',()=>view3d.cinema,v=>{view3d.cinema=v;view3d.options();}]];
   function view3dNote(){const v=view3d.api();document.getElementById('view3dInfo').textContent=!v||!v.supported()?'Bu tarayıcı 3D görüntüyü desteklemiyor; maçlar 2D sahada oynanır.':view3d.enabled?'Maçlar gerçek ölçülü 3D oyuncularla oynanır. Telefon ısınırsa veya takılırsa kaliteyi düşür ya da 3D’yi kapat.':'Maçlar klasik 2D sahada oynanır.';}
+  {const box=document.getElementById('switchModeSelect');box.value=switchMode;box.addEventListener('change',()=>{switchMode=box.value;saveSettings();});}
   for(const [id,name] of [['camera3dSelect','camera'],['quality3dSelect','quality']]){const box=document.getElementById(id);box.value=view3d[name];box.addEventListener('change',()=>{view3d[name]=box.value;view3d.options();saveSettings();});}
   // The model scripts sit after this one, so look for them once the page is complete.
   window.addEventListener('load',()=>{view3dNote();poster.shown={};applyTeamNames();setTimeout(()=>{view3d.load()?.then(()=>poster.queue(0));},400);});
@@ -8832,24 +8903,17 @@ let onlineServer=false;
 let keeperPassTarget=null;
 let activeRosters={},activeRosterKeys={},substitutionLog=[],usedSubs={blue:new Set(),red:new Set()};
 const onlineHumans={blue:{},red:{}};
-function onlineResetHuman(side){onlineHumans[side]={selected:null,input:{x:0,y:0},previous:{},pending:[],charge:null,blocked:{},switchTime:0,pressTime:0,pressCooldown:0,sprintTime:0};}
+function onlineResetHuman(side){onlineHumans[side]={selected:null,sw:newSwitch(),input:{x:0,y:0},previous:{},pending:[],charge:null,blocked:{},pressTime:0,pressCooldown:0,sprintTime:0};}
 function onlineInput(side,data){
  const h=onlineHumans[side];
  if(data.cancel){h.pending=[];h.charge=null;h.input={x:0,y:0};h.previous={};h.blocked={};h.sprintTime=0;h.pressTime=0;return;}
  if(h.pending.length<24)h.pending.push(data);else h.pending[h.pending.length-1]=data;
 }
 function onlineSelect(side,h,dt){
- const members=squad(side),dir=side==='blue'?1:-1;
- h.switchTime=Math.max(0,(h.switchTime||0)-dt);
- const best=members.filter(p=>p.role!=='gk').sort((a,b)=>{
-  const metric=p=>dist(p.x,p.y,ball.x+ball.vx*.25,ball.y+ball.vy*.25)+(ball.owner&&(p.x-ball.x)*dir>0?55:0)+(p.recoverTime||0)*90;
-  return metric(a)-metric(b);
- });
- if(!members.includes(h.selected))h.selected=best[0];
- if(ball.owner?.team===side)h.selected=ball.owner;
- else if(passAssist?.team===side&&h.switchTime<=0)h.selected=passAssist.target;
- else if(h.input.switch&&!h.previous.switch){h.selected=best.find(p=>p!==h.selected)||best[0];h.switchTime=1.2;}
- else if(h.switchTime<=0&&best[0]!==h.selected&&dist(h.selected.x,h.selected.y,ball.x,ball.y)>dist(best[0].x,best[0].y,ball.x,ball.y)+65){h.selected=best[0];h.switchTime=.7;}
+ const members=squad(side),sw=h.sw;sw.lock=Math.max(0,sw.lock-dt);
+ if(!members.includes(h.selected)||h.selected.role==='gk'&&ball.owner!==h.selected)h.selected=switchRanking(side)[0]?.p||members[0];
+ if(h.input.switch&&!h.previous.switch&&!setPiece&&ball.owner?.team!==side)h.selected=switchByHand(side,h.selected,sw,h.input);
+ h.selected=switchPlayer(side,h.selected,sw,dt,h.input,'auto',!!h.input.pass);
  if(setPiece?.team===side)h.selected=setPiece.taker;
 }
 function onlineControl(side,dt,stationary=false){
@@ -8889,7 +8953,7 @@ function onlineControl(side,dt,stationary=false){
   }
   h.previous={...input};
   if(!step||stationary)continue;
-  let move={x:input.x,y:input.y};h.sprintTime=Math.hypot(input.x,input.y)>.92?h.sprintTime+dt:0;
+  const eased=easeStick(p,input,h.sw);let move={x:eased.x,y:eased.y};h.sprintTime=Math.hypot(input.x,input.y)>.92?h.sprintTime+dt:0;
   move.sprint=!!input.sprint||h.sprintTime>SPRINT_DELAY;
   if(defending&&input.pass&&Math.hypot(move.x,move.y)<.18){const target=ball.owner||ball,n=norm(target.x-p.x,target.y-p.y);move={x:n.x*.9,y:n.y*.9,sprint:false};}
   if(passAssist?.team===side&&passAssist.target===p&&!ball.owner&&Math.hypot(input.x,input.y)<.18)moveToward(p,passAssist.x,passAssist.y,dt,1.1,4);
@@ -9871,7 +9935,7 @@ if(window.navigator?.serviceWorker&&/^https?:$/.test(location.protocol)&&!docume
 })();
 </script>
 <script src="assets/players3d-bdec0a6e54.js"></script>
-<script src="assets/match3d-690f0033af.js"></script>
+<script src="assets/match3d-136b5ac4ac.js"></script>
 <script src="assets/offline-download.js"></script>
 </body>
 </html>

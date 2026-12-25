@@ -1,0 +1,27 @@
+// Smart player switching: who is picked, when it waits, what the button does; and a ball the eye can follow.
+const assert=require('node:assert/strict'),{run,errors}=require('./game-harness.cjs');
+const test=(name,f)=>{f();console.log('PASS',name)};
+function scene(){run(`MINISAHA_ENGINE.boot({blue:'turkiye',red:'brazil',size:11});onlineServer=false;state='playing';simulationMode='manual';setPiece=null;goalPause=0;passAssist=null;ball.owner=null;ball.kicker=null;ball.shotTeam=null;ball.vx=ball.vy=ball.vz=ball.z=0;manualLock=0;switching=newSwitch();switchMode='auto';defensivePress=false;clearInput();
+ players.forEach((p,i)=>{p.x=p.team==='blue'?60:940;p.y=60+i%11*48;p.vx=p.vy=0;p.stamina=1;p.cooldown=p.tackleCD=p.recoverTime=p.slideTime=p.tackleTime=0;});selected=blue[1]`);}
+const put=(who,x,y,vx=0,vy=0)=>run(`Object.assign(${who},{x:${x},y:${y},vx:${vx},vy:${vy}})`);
+const wait=(seconds,stick='null')=>run(`for(let i=0;i<${Math.round(seconds*60)};i++)updateAutoSelect(1/60,${stick})`);
+const own=(who,x,y,vx=0)=>{put(who,x,y,vx);run(`ball.owner=${who};ball.x=${x}-14;ball.y=${y}`);};
+test('the defender between runner and goal beats the closer man behind him',()=>{scene();own('red[9]',420,300,-110);put('blue[2]',455,300);put('blue[3]',345,300);wait(.6);assert(run('selected===blue[3]'));});
+test('a running player is preferred to one running the wrong way',()=>{scene();put('blue[2]',400,260,-120,0);put('blue[3]',400,340,120,0);run('ball.x=520;ball.y=300');assert(run('selectionScore(blue[3])<selectionScore(blue[2])'));});
+test('an opponent pass moves control to the man who meets the receiver, before it arrives',()=>{scene();own('red[9]',600,120);put('blue[2]',560,130);put('red[10]',500,450);put('blue[3]',455,440);run('selected=blue[2]');wait(.7);assert(run('selected===blue[2]'));
+ run("ball.owner=null;const n=norm(red[10].x-ball.x,red[10].y-ball.y);ball.vx=n.x*380;ball.vy=n.y*380;ball.lastTouch='red';passAssist={team:'red',target:red[10],x:500,y:450,time:2,direct:true}");wait(.35);assert(run('selected===blue[3]'));});
+test('a lofted ball is met where it lands',()=>{scene();run("ball.x=300;ball.y=300;ball.z=1;ball.vx=260;ball.vy=0;ball.vz=170");put('blue[2]',330,300);put('blue[3]',610,300);wait(.5);assert(run('selected===blue[3]'));});
+test('a duel is not interrupted, a beaten man is released',()=>{scene();own('red[9]',500,300);put('blue[2]',478,302);put('blue[3]',455,300);run('selected=blue[2]');wait(1.2,'{x:1,y:0}');assert(run('selected===blue[2]'));
+ own('red[9]',400,300,-140);put('blue[2]',440,300);put('blue[3]',335,300);wait(.6,'{x:-1,y:0}');assert(run('selected===blue[3]'));});
+test('two equal defenders do not flicker',()=>{scene();own('red[9]',500,300);put('blue[2]',430,280);put('blue[3]',430,320);wait(.8);const first=run('blue.indexOf(selected)');let changes=0;
+ for(let i=0;i<40;i++){run(`blue[2].x+=${i%2?6:-6};blue[3].x+=${i%2?-6:6}`);wait(.1);if(run('blue.indexOf(selected)')!==first)changes++;}assert.equal(changes,0);});
+test('the button gives the previewed man, then walks on instead of bouncing back',()=>{scene();own('red[9]',500,300);put('blue[2]',460,300);put('blue[3]',430,250);put('blue[4]',420,370);run('selected=blue[2]');wait(.5);const next=run('blue.indexOf(switching.next)');assert(next>0&&next!==2);
+ run('cycleSelected({x:0,y:0})');const a=run('blue.indexOf(selected)');assert.equal(a,next);run('cycleSelected({x:0,y:0})');const b=run('blue.indexOf(selected)');assert(b!==a&&b!==2);wait(1);assert.equal(run('blue.indexOf(selected)'),b);});
+test('the stick picks the man in its direction',()=>{for(const [dir,want] of [[-1,3],[1,4]]){scene();own('red[9]',500,300);put('blue[2]',460,300);put('blue[3]',440,240);put('blue[4]',440,360);run('selected=blue[2]');wait(.4);run(`cycleSelected({x:0,y:${dir}})`);assert.equal(run('blue.indexOf(selected)'),want);}});
+test('settings: loose balls only, and fully manual',()=>{scene();run("switchMode='loose'");own('red[9]',500,300);put('blue[2]',470,300);wait(1);assert(run('selected===blue[1]'));run('ball.owner=null');wait(.6);assert(run('selected===blue[2]'));
+ scene();run("switchMode='manual'");put('blue[2]',470,300);run('ball.x=500;ball.y=300');wait(1);assert(run('selected===blue[1]'));run("ball.owner=blue[5]");wait(.05);assert(run('selected===blue[5]'));});
+test('a new player eases into a held stick; a new push acts at once',()=>{scene();own('red[9]',500,300);put('blue[3]',470,360);run('selected=blue[3];handOver(switching,blue[1],{x:1,y:0})');assert(run('easeStick(blue[3],{x:1,y:0},switching).y<-.3'));assert.equal(run('easeStick(blue[3],{x:0,y:1},switching).y'),1);assert.equal(run('switching.glide'),0);});
+test('online players get the same help on both sides',()=>{scene();run("onlineServer=true;onlineResetHuman('blue');onlineResetHuman('red')");own('blue[9]',560,300,110);put('red[2]',530,300);put('red[3]',640,300);run("onlineHumans.red.selected=red[1];for(let i=0;i<40;i++)onlineSelect('red',onlineHumans.red,1/60)");assert(run('onlineHumans.red.selected===red[3]'));run('onlineServer=false');});
+test('passes and shots stay readable',()=>{assert(run('passSpeed(200,.2)')<330);assert(run('passSpeed(600,1,true)')<=600);
+ const v=run("MINISAHA_ENGINE.boot({blue:'turkiye',red:'brazil',size:11});setPiece=null;const st=blue[9];st.x=780;st.y=300;st.cooldown=0;gainPossession(st);shootBall(st,.8,1,0,null);Math.hypot(ball.vx,ball.vy)");assert(v>480&&v<680,String(v));});
+assert.deepEqual(errors,[]);

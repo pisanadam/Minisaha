@@ -75,6 +75,19 @@ Olaylara göre seçilen **3.060 benzersiz replik** vardır. Faul, sarı/kırmız
 - Kamera son bölgede kaleyi kadraja alır ve şutu sonuna kadar izler.
 - Kontrol: `tests/shooting-tempo.cjs`.
 
+### Topun izlenmesi
+
+- Pas ve şutlar gözle izlenebilecek hızdadır; kaleci refleksleri aynı tempoya göre ayarlıdır. Top küçük ekranda belirli bir boyun altına düşmez, hızlıyken arkasında kısa bir iz bırakır, havadayken gölgesi ve düşeceği yer (sarı halka) görünür.
+- Kamera topun gideceği yöne yumuşakça kayar, uzun paslarda hafifçe uzaklaşır.
+
+### Savunmada oyuncu değişimi
+
+- Otomatik seçim, topa en yakın oyuncuyu değil topa veya kaleyle rakibin arasına **en erken girebilecek** oyuncuyu verir: koşu yönü, hız, enerji, topun yolu, havadan topun düşeceği yer ve geçilmiş olmak hesaba katılır. Rakip pas verdiğinde top yoldayken alıcıyı karşılayacak oyuncuya geçer.
+- İkili mücadeledeyken veya topa doğru koşarken seçim elinden alınmaz; iki yakın aday arasında gidip gelmez. Geçiş anında basılı duran yön yeni oyuncuyu ters yöne savurmaz.
+- **Değiştir** (Q) başının üstünde boş üçgen olan oyuncuya geçer; art arda basınca sıradakilere ilerler, yön verirken basınca o yöndeki oyuncuyu öne alır.
+- **Ayarlar → Savunmada oyuncu değişimi:** açık, yalnız boş ve havadan toplar, kapalı. Çevrimiçi maçta akıllı seçim her zaman açıktır.
+- Kontrol: `tests/player-switch.cjs`.
+
 ### 3D maç görünümü
 
 - Maçlar 3D stadyumda, insan modelli futbolcularla oynanır. Oyuncular gerçek adları, forma numaraları, boyları, ten, saç ve sakal özellikleriyle; takımlar kendi renk ve desenleriyle sahaya çıkar. Fizik, yapay zekâ, kariyer ve çevrimiçi kurallar 2D görünümle aynıdır.
