@@ -472,6 +472,27 @@ table{width:100%;border-collapse:collapse}
 #game,#joyZone,#joyZone *,#mobileButtons,#mobileButtons *{touch-action:none}
 @media (orientation:landscape){.endHead{position:sticky;top:0;align-self:start;height:100vh;height:100dvh}.resultActions{position:sticky;bottom:0;background:#fff;padding:12px 0 14px}}
 .view3dGrid+p{margin-top:12px}#liveStrip{gap:14px}#playerStatus{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}#liveStats{white-space:nowrap;flex:none}
+/* Controller: the frame that moves over the buttons, its sheets and the button line */
+.padMode .padFocus{outline:4px solid var(--ink)!important;outline-offset:2px;box-shadow:0 0 0 2px #fff,0 0 0 8px #fff!important;position:relative;z-index:3}
+.padMode #wrap{cursor:none}
+#padHints{position:absolute;z-index:90;display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;pointer-events:none;background:var(--ink);color:#fff;font:600 14px/1.2 var(--text)}
+#padHints span{display:flex;align-items:center;gap:7px;white-space:nowrap}
+#padHints.inMenu{left:0;right:0;bottom:0;padding:7px 14px calc(7px + var(--safe-b))}
+#padHints.inMatch{left:50%;bottom:calc(74px + var(--safe-b));transform:translateX(-50%);padding:7px 12px;max-width:calc(100% - 24px)}
+.padGlyph{font:800 12px/1 var(--text);font-style:normal;min-width:22px;height:22px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;background:#fff;color:var(--ink);border-radius:11px}
+.padGlyph svg{width:16px;height:16px;margin:0 -3px;fill:none;stroke:currentColor;stroke-width:2}
+.padRow{grid-template-columns:minmax(110px,1fr) minmax(96px,150px)!important}.padRow button .padGlyph{background:var(--ink);color:#fff}.padRow button:disabled{opacity:1}
+.padMode #touchControls,.padMode.padMode #energy{display:none!important}
+.padMode :is(#teamMenu,#pauseMenu,#leagueHub,#endScreen,#managerNegotiation,#onlineOffer,#padSheet){bottom:var(--pad-bar,0px);height:auto}
+#padSheet{position:absolute;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:#11151bd9;padding:16px}
+#padSheet section{background:#fff;width:min(560px,100%);max-height:100%;display:flex;flex-direction:column;padding:20px}
+#padSheet h2{font-size:26px;margin-bottom:14px}#padSheet h3{font-size:17px;color:var(--soft);margin:16px 0 6px}
+.padList section>div{overflow-y:auto;display:grid;gap:4px;padding:10px}.padList button{text-align:left}.padList button.current{background:var(--kit);color:var(--kit-ink)}
+.padKeys output{display:block;min-height:46px;padding:10px 12px;border:1px solid #9aa3ac;font:600 18px/1.3 var(--text);margin-bottom:12px;overflow-wrap:anywhere}
+.padKeyGrid{display:grid;gap:6px}.padKeyGrid>div{display:flex;gap:6px;justify-content:center}.padKeyGrid button{flex:1 1 0;padding:8px 0;min-width:0;max-width:64px}.padKeyGrid .wide button{max-width:none}
+@media (max-height:480px){#padSheet{padding:8px}#padSheet section{padding:12px 16px}#padSheet h2{font-size:19px;margin-bottom:8px}.padKeys output{min-height:36px;padding:6px 10px;margin-bottom:8px}.padKeyGrid button{min-height:38px;padding:4px 0}.padKeyGrid,.padKeyGrid>div{gap:4px}#padHints.inMatch{left:14px;transform:none;bottom:calc(42px + var(--safe-b));max-width:42%;justify-content:flex-start}}
+@media (max-width:560px){#padHints{font-size:12px;gap:4px 10px}.padKeyGrid button{padding:8px 0;font-size:14px}.padKeyGrid>div,.padKeyGrid{gap:3px}#padSheet section{padding:16px 10px}}
+.padAsk section>div{display:flex;gap:16px;margin-top:10px}.padAsk button{flex:1}.padAsk button:last-child{background:var(--kit);color:var(--kit-ink)}
 </style>
 </head>
 <body>
@@ -545,7 +566,7 @@ table{width:100%;border-collapse:collapse}
       </div><p id="onlineStatus" role="status" aria-live="polite">Host ol, arkadaşının odasına katıl veya rastgele rakip bul. Maçlar 3 dakika.</p>
       <section class="menuSection" id="onlineRankSection"><h3>Profil ve sıralama</h3><p id="onlineProfileInfo">Rastgele eşleşmeler derecelidir. Profilin bu tarayıcıda anonim olarak tutulur; ilk çevrimiçi maçında oluşur.</p><div class="menuActions"><button id="leaderboardBtn" type="button">Sıralamayı göster</button></div><ol id="leaderboardList" aria-live="polite"></ol></section>
 </section>
-      <section id="mainViewSettings" aria-labelledby="mainTabSettings" hidden><section class="menuSection"><h3>Maç görüntüsü</h3><div class="menuActions deviceToggles"><button id="view3dBtn" type="button" aria-pressed="true">3D maç: açık</button><button id="cinema3dBtn" type="button" aria-pressed="true">Seremoni ve gol tekrarı: açık</button></div><div class="view3dGrid"><label for="camera3dSelect">Kamera<select id="camera3dSelect"><option value="tv">Yayın</option><option value="close">Yakın</option><option value="wide">Geniş</option></select></label><label for="quality3dSelect">Görüntü kalitesi<select id="quality3dSelect"><option value="auto">Otomatik</option><option value="high">Yüksek</option><option value="medium">Orta</option><option value="low">Düşük · en akıcı</option></select></label></div><p id="view3dInfo" role="status"></p></section><section class="menuSection"><h3>Savunmada oyuncu değişimi</h3><div class="view3dGrid"><label for="switchModeSelect">Otomatik değişim<select id="switchModeSelect"><option value="auto">Açık · akıllı seçim</option><option value="loose">Yalnız boş ve havadan toplar</option><option value="manual">Kapalı · ben seçerim</option></select></label></div><p>Değiştir düğmesi sıradaki en uygun oyuncuya geçer; onu başının üstündeki boş üçgen gösterir. Yön verirken basarsan o yöndeki oyuncu öne alınır. Çevrimiçi maçta akıllı seçim her zaman açıktır.</p></section><section class="menuSection"><h3>Spiker</h3>      <div class="menuActions"><button id="menuCommentaryBtn" aria-pressed="true">Spiker: açık</button><button id="commentaryTestBtn">Sesi dene</button></div><div class="audioSettingsGrid"><label for="commentaryProfileSelect">Anlatım tarzı</label><select id="commentaryProfileSelect" aria-label="Spiker anlatım tarzı"><option value="balanced">Dengeli · Maç spikeri</option><option value="passionate">Coşkulu · Tribün heyecanı</option><option value="radio">Tok ses · Radyo anlatımı</option><option value="analyst">Sakin · Analist</option></select><label for="commentaryAllegianceSelect">Spikerin tuttuğu taraf</label><select id="commentaryAllegianceSelect"><option value="neutral">Tarafsız</option><option value="blue">Bizim takım</option><option value="red">Rakip takım</option></select><small id="commentaryAllegianceHint">Tek oyunculuda spikerin desteklediği tarafı seç.</small><label for="commentaryVoiceSelect">Spiker sesi</label><select id="commentaryVoiceSelect" aria-label="Spiker sesi"></select><p id="commentaryStatus" role="status">Türkçe sesli anlatım · 3.060 replik varyasyonu</p></div></section><section class="menuSection"><h3>Cihaz</h3><div class="menuActions deviceToggles"><button id="vibrationBtn" type="button" aria-pressed="true">Titreşim: açık</button><button id="wakeLockBtn" type="button" aria-pressed="true">Ekranı açık tut: açık</button><button id="scareBtn" type="button" aria-pressed="true">Maç sonu sürprizi: açık</button></div><p id="deviceInfo">Titreşim ve ekranı açık tutma yalnızca destekleyen telefon/tarayıcılarda çalışır. Maç sonu sürprizi 10 gol farkla kazanınca tam ekran görsel gösterir; kapatılabilir.</p></section><section class="menuSection"><h3>Başarımlar <span id="achievementCount"></span></h3><ul id="achievementList" class="achievementList"></ul></section><section class="menuSection"><h3>Kontroller ve yardım</h3><details id="keyboardSettings" class="helpDetails"><summary>Klavye ve tuş atamaları</summary><p>Bilgisayarda klavyeyle oyna. Bir tuş alanına tıkla, ardından istediğin tuşa bas. Her hareket için iki tuş seçebilirsin. Esc: atamayı iptal et · Delete: seçili atamayı temizle.</p><div class="keyBindingHeading"><span>Hareket</span><span>Birinci tuş</span><span>İkinci tuş</span></div><div id="keyBindingRows"></div><p id="keyBindingStatus" role="status" aria-live="polite"></p><button id="resetKeyBindings" type="button">Varsayılana dön</button></details><details class="helpDetails"><summary>Nasıl oynanır?</summary><p id="keyboardHelp"></p><p>Telefonda sol çubuğu ve sağdaki tuşları kullan. Şut yönünü hareket çubuğuyla belirle. Joystick’i dış kenarda 0,5 saniyeden uzun tutunca otomatik koşarsın. Yavaşlamak için çubuğu merkeze yaklaştır. Pas, ara pas ve orta: basılı tutarak güç biriktir, bırakınca vur. Kısa dokunuşlarda da mesafeye uygun hız kullanılır. Top rakipteyken: PAS → PRES (basılı tut), ŞUT → AYAKTA MÜDAHALE, ORTA → KAYARAK MÜDAHALE, ARA PAS → İKİNCİ PRES (basılı tut). Pres sırasında çubukla yön verebilirsin. İkinci pres en fazla 2,5 saniye sürer. Müdahaleler yalnızca erişilebilen topa işler; kaymayı kaçırınca toparlanmak zaman alır. Kaleciler iki takımda da otomatik çalışır. Oyuncu seçimi pas alıcısına ve topun gidişine göre yapılır. Gamepad: sol analog, A/✕ pas, B/○ şut, Y/△ ara pas, X/□ orta, analog dış kenarda 0,5 saniye: koşu; RT/R2 sprint, LB/L1 oyuncu değiştir.</p><p>Beraberlikte 30 saniye uzatma, ardından zamanlama barıyla penaltılar. Takımlar oyun içi seçim listesidir.</p></details>
+      <section id="mainViewSettings" aria-labelledby="mainTabSettings" hidden><section class="menuSection"><h3>Maç görüntüsü</h3><div class="menuActions deviceToggles"><button id="view3dBtn" type="button" aria-pressed="true">3D maç: açık</button><button id="cinema3dBtn" type="button" aria-pressed="true">Seremoni ve gol tekrarı: açık</button></div><div class="view3dGrid"><label for="camera3dSelect">Kamera<select id="camera3dSelect"><option value="tv">Yayın</option><option value="close">Yakın</option><option value="wide">Geniş</option></select></label><label for="quality3dSelect">Görüntü kalitesi<select id="quality3dSelect"><option value="auto">Otomatik</option><option value="high">Yüksek</option><option value="medium">Orta</option><option value="low">Düşük · en akıcı</option></select></label></div><p id="view3dInfo" role="status"></p></section><section class="menuSection"><h3>Savunmada oyuncu değişimi</h3><div class="view3dGrid"><label for="switchModeSelect">Otomatik değişim<select id="switchModeSelect"><option value="auto">Açık · akıllı seçim</option><option value="loose">Yalnız boş ve havadan toplar</option><option value="manual">Kapalı · ben seçerim</option></select></label></div><p>Değiştir düğmesi sıradaki en uygun oyuncuya geçer; onu başının üstündeki boş üçgen gösterir. Yön verirken basarsan o yöndeki oyuncu öne alınır. Çevrimiçi maçta akıllı seçim her zaman açıktır.</p></section><section class="menuSection"><h3>Spiker</h3>      <div class="menuActions"><button id="menuCommentaryBtn" aria-pressed="true">Spiker: açık</button><button id="commentaryTestBtn">Sesi dene</button></div><div class="audioSettingsGrid"><label for="commentaryProfileSelect">Anlatım tarzı</label><select id="commentaryProfileSelect" aria-label="Spiker anlatım tarzı"><option value="balanced">Dengeli · Maç spikeri</option><option value="passionate">Coşkulu · Tribün heyecanı</option><option value="radio">Tok ses · Radyo anlatımı</option><option value="analyst">Sakin · Analist</option></select><label for="commentaryAllegianceSelect">Spikerin tuttuğu taraf</label><select id="commentaryAllegianceSelect"><option value="neutral">Tarafsız</option><option value="blue">Bizim takım</option><option value="red">Rakip takım</option></select><small id="commentaryAllegianceHint">Tek oyunculuda spikerin desteklediği tarafı seç.</small><label for="commentaryVoiceSelect">Spiker sesi</label><select id="commentaryVoiceSelect" aria-label="Spiker sesi"></select><p id="commentaryStatus" role="status">Türkçe sesli anlatım · 3.060 replik varyasyonu</p></div></section><section class="menuSection"><h3>Cihaz</h3><div class="menuActions deviceToggles"><button id="vibrationBtn" type="button" aria-pressed="true">Titreşim: açık</button><button id="wakeLockBtn" type="button" aria-pressed="true">Ekranı açık tut: açık</button><button id="scareBtn" type="button" aria-pressed="true">Maç sonu sürprizi: açık</button></div><p id="deviceInfo">Titreşim ve ekranı açık tutma yalnızca destekleyen telefon/tarayıcılarda çalışır. Maç sonu sürprizi 10 gol farkla kazanınca tam ekran görsel gösterir; kapatılabilir.</p></section><section class="menuSection"><h3>Başarımlar <span id="achievementCount"></span></h3><ul id="achievementList" class="achievementList"></ul></section><section class="menuSection"><h3>Kontroller ve yardım</h3><details id="padSettings" class="helpDetails"><summary>Kontrolcü (Xbox, PlayStation)</summary><p id="padStatus" role="status"></p><div id="padBindingRows"></div><p>Sol analog koşturur, dış kenarda biraz tutunca depar başlar. Sağ analog savunmada o yöndeki oyuncuya geçer; kaleci atışında ve duran topta pas alacak oyuncuyu seçer. Yön tuşlarının sağı ve solu taktiği değiştirir. Menü / Options duraklatır. Çevrimiçi maçta yukarı yön sohbeti açar. Menülerde yön tuşları gezdirir, omuz tuşları sekme değiştirir.</p><button id="resetPadBindings" type="button">Varsayılana dön</button></details><details id="keyboardSettings" class="helpDetails"><summary>Klavye ve tuş atamaları</summary><p>Bilgisayarda klavyeyle oyna. Bir tuş alanına tıkla, ardından istediğin tuşa bas. Her hareket için iki tuş seçebilirsin. Esc: atamayı iptal et · Delete: seçili atamayı temizle.</p><div class="keyBindingHeading"><span>Hareket</span><span>Birinci tuş</span><span>İkinci tuş</span></div><div id="keyBindingRows"></div><p id="keyBindingStatus" role="status" aria-live="polite"></p><button id="resetKeyBindings" type="button">Varsayılana dön</button></details><details class="helpDetails"><summary>Nasıl oynanır?</summary><p id="keyboardHelp"></p><p>Telefonda sol çubuğu ve sağdaki tuşları kullan. Şut yönünü hareket çubuğuyla belirle. Joystick’i dış kenarda yaklaşık bir saniye tutunca otomatik koşarsın. Yavaşlamak için çubuğu merkeze yaklaştır. Pas, ara pas ve orta: basılı tutarak güç biriktir, bırakınca vur. Kısa dokunuşlarda da mesafeye uygun hız kullanılır. Top rakipteyken: PAS → PRES (basılı tut), ŞUT → AYAKTA MÜDAHALE, ORTA → KAYARAK MÜDAHALE, ARA PAS → İKİNCİ PRES (basılı tut). Pres sırasında çubukla yön verebilirsin. İkinci pres en fazla 2,5 saniye sürer. Müdahaleler yalnızca erişilebilen topa işler; kaymayı kaçırınca toparlanmak zaman alır. Kaleciler iki takımda da otomatik çalışır. Oyuncu seçimi pas alıcısına ve topun gidişine göre yapılır. Kontrolcü tuşları Ayarlar’daki Kontrolcü bölümünde.</p><p>Beraberlikte 30 saniye uzatma, ardından zamanlama barıyla penaltılar. Takımlar oyun içi seçim listesidir.</p></details>
       <details class="helpDetails"><summary>3D model, hareket ve yazı tipi kaynakları</summary><p>Oyuncu gövdesi, yüz, saç ve kumaş verisi: <a href="http://www.makehumancommunity.org/" target="_blank" rel="noopener">MakeHuman</a> topluluğu, CC0 (kamu malı). 3D motoru: <a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a>, MIT lisansı. Hareketler: <a href="http://mocap.cs.cmu.edu/" target="_blank" rel="noopener">CMU Graphics Lab Motion Capture Database</a> kayıtlarından uyarlandı (NSF EIA-0196217 desteğiyle oluşturulmuştur; BVH dönüşümü: B. Hahne). Yazı tipleri: Anybody ve Archivo, SIL Open Font License 1.1. Oyuncu görünümleri boy, ten, saç ve sakal bilgisiyle elle hazırlanmış benzetmelerdir; yüz taraması veya fotoğraf kullanılmaz. Oyun EA veya herhangi bir kulüple bağlantılı değildir.</p></details>
       <details class="helpDetails"><summary>Ses kaynağı ve lisans</summary><p>Gömülü erkek ses: Piper tr_TR-dfki-medium modeliyle üretilen sentetik Türkçe konuşma. Kaynak veri: © 2009 DFKI GmbH, <a href="https://github.com/marytts/dfki-ot-data/" target="_blank" rel="noopener">DFKI OT</a>. Ses verileri ve bu oyundaki dönüştürülmüş kayıtlar: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> (atıf, ticari olmayan kullanım, aynı lisansla paylaşım). Kayıtlar sentezlendi, sessizlikleri kısaltıldı ve MP3 biçimine çevrildi.</p></details></section></section>
       <footer class="menuSection" id="offlineDownloadSection"><button type="button" id="offlineDownloadBtn">Çevrim dışı oynamak için HTML indir</button><p id="offlineDownloadStatus" role="status" aria-live="polite">Kadrolar ve gömülü sesler tek dosyada. İndirmek için internet gerekir; dosyayı sonra çevrim dışı açabilirsin.</p></footer>
@@ -6387,25 +6408,7 @@ function endJoy(e){
   el.joyKnob.style.transform = 'translate(0,0)';
 }
 
-function getGamepadInput(){
-  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-  let gp = {x:0,y:0,pass:false,through:false,shoot:false,sprint:false,cross:false,q:false,save:false};
-  for(const p of pads){
-    if(!p) continue;
-    let ax = p.axes[0] || 0, ay = p.axes[1] || 0;
-    if(Math.hypot(ax,ay) < .18){ ax=0; ay=0; }
-    gp.x = ax; gp.y = ay;
-    gp.pass = !!(p.buttons[0] && p.buttons[0].pressed);
-    gp.cross=!!(p.buttons[2]&&p.buttons[2].pressed);
-    gp.shoot = !!(p.buttons[1] && p.buttons[1].pressed);
-    gp.through = !!(p.buttons[3] && p.buttons[3].pressed);
-
-    gp.q = !!(p.buttons[4] && p.buttons[4].pressed);
-    gp.sprint = !!(p.buttons[7] && p.buttons[7].pressed);
-    break;
-  }
-  return gp;
-}
+function getGamepadInput(){return pad.input();}
 
 function inputState(dt=1/60){
  const gp=getGamepadInput();let x=0,y=0;
@@ -6422,6 +6425,7 @@ function inputState(dt=1/60){
   out[kind+'Release']=releaseQueue[kind];releaseQueue[kind]=null;prev[kind]=now[kind];
  }
  const q=keyboardDown('switch')||gp.q;out.qPressed=q&&!prev.q;prev.q=q;
+ if(pad.flick){out.qPressed=true;out.qAim=pad.flick;pad.flick=null;}
  return out;
 }
 function queueRelease(kind){
@@ -7910,7 +7914,7 @@ function updateKeeperPassUI(){
  const holder=ball.owner,bar=document.getElementById('keeperPassBar');
  if(!holder||holder.team!=='blue'||holder.role!=='gk'||!ball.held){bar.style.display='none';return;}
  bar.style.display='block';
- document.getElementById('keeperPassHint').textContent=keeperPassTarget?'#'+keeperPassTarget.num+' '+keeperPassTarget.roster.name+' seçildi · Pas’a bas: eliyle yüksekten atsın.':'Sahadaki oyuncuya dokun, sonra Pas’a bas: kaleci eliyle yüksekten atsın.';
+ document.getElementById('keeperPassHint').textContent=pad.using?(keeperPassTarget?'#'+keeperPassTarget.num+' '+keeperPassTarget.roster.name+' seçili. Sağ analogla değiştir, pas tuşuyla at.':'Sağ analogla oyuncu seç.'):keeperPassTarget?'#'+keeperPassTarget.num+' '+keeperPassTarget.roster.name+' seçildi · Pas’a bas: eliyle yüksekten atsın.':'Sahadaki oyuncuya dokun, sonra Pas’a bas: kaleci eliyle yüksekten atsın.';
 }
 function updateHud(){
  updateKeeperPassUI();
@@ -8180,6 +8184,8 @@ function emergencyEnd(err){
 let vibrationEnabled=true,wakeLockEnabled=true,scareEnabled=true,wakeLock=null,wakeLockPending=false;
 function haptic(pattern){
  if(!vibrationEnabled||onlineServer||fastSimulation)return;
+
+ if(pad.using){pad.rumble(pattern);return;}
  try{navigator.vibrate?.(pattern);}catch(_){}
 }
 function syncWakeLock(){
@@ -8189,6 +8195,269 @@ function syncWakeLock(){
   navigator.wakeLock.request('screen').then(lock=>{wakeLock=lock;lock.addEventListener?.('release',()=>{if(wakeLock===lock)wakeLock=null;});if(!wakeLockEnabled||!['playing','paused','penalties'].includes(state)){lock.release().catch(()=>{});wakeLock=null;}}).catch(()=>{}).finally(()=>{wakeLockPending=false;});
  }else if(!want&&wakeLock){const lock=wakeLock;wakeLock=null;lock.release().catch(()=>{});}
 }
+// --- Game controller: Xbox, PlayStation and anything the browser reports ---
+// In a match it is one more input next to keyboard and touch (getGamepadInput).
+// Everywhere else it moves a focus frame over the ordinary buttons, so every
+// screen works without a list of its own; lists, typing and yes/no questions,
+// which browsers only open for a mouse, get their own sheet.
+const PAD_ACTIONS={pass:'Pas / pres',shoot:'Şut / ayakta müdahale',cross:'Orta / kayarak müdahale',through:'Ara pas / ikinci pres',switch:'Oyuncu değiştir',sprint:'Koş'};
+const DEFAULT_PAD_BINDINGS={pass:0,shoot:1,cross:2,through:3,switch:4,sprint:7};
+const PAD_NAMES={xbox:['A','B','X','Y','LB','RB','LT','RT','View','Menü','LS','RS'],ps:['Çarpı','Daire','Kare','Üçgen','L1','R1','L2','R2','Create','Options','L3','R3']};
+const PAD_SHAPES=['<path d="M4 4l8 8M12 4l-8 8"/>','<circle cx="8" cy="8" r="4.6"/>','<path d="M3.8 3.8h8.4v8.4H3.8z"/>','<path d="M8 3.2l5 8.8H3z"/>'];
+const pad={
+ bindings:{...DEFAULT_PAD_BINDINGS},index:-1,kind:'xbox',using:false,held:[],muted:new Set(),repeat:{dir:'',at:0},capture:null,focus:null,rect:null,sheet:null,aimed:false,hint:'',playedAt:0,root:null,
+ // ---- Reading ---------------------------------------------------------------
+ list(){try{return typeof navigator!=='undefined'&&navigator.getGamepads&&!document.hidden?Array.from(navigator.getGamepads()).filter(p=>p&&p.connected!==false&&p.buttons):[];}catch(_){return [];}},
+ device(){const all=this.list();return all.find(p=>p.index===this.index)||all[0]||null;},
+ read(p=this.device()){
+  if(!p)return null;
+  let down=Array.from(p.buttons,(b,i)=>!!b&&(b.pressed||b.value>(i===6||i===7?.35:.5))),axes=p.axes||[],right=[axes[2]||0,axes[3]||0];
+  if(this.sony(p)&&p.mapping!=='standard'){ // the raw order some browsers report for PlayStation pads
+   const raw=down;down=[1,2,0,3,4,5,6,7,8,9,10,11].map(i=>!!raw[i]);right=[axes[2]||0,axes[5]||0];
+   const hat=axes[9],turn=Number.isFinite(hat)&&hat>=-1.01&&hat<=1.01?Math.round((hat+1)*3.5):-1;
+   down[12]=[7,0,1].includes(turn);down[15]=[1,2,3].includes(turn);down[13]=[3,4,5].includes(turn);down[14]=[5,6,7].includes(turn);
+  }
+  return {down,left:this.stick(axes[0],axes[1]),right:this.stick(right[0],right[1])};
+ },
+ // Round dead zone, then full travel again, so slow walking stays possible.
+ stick(x=0,y=0){x=Number(x)||0;y=Number(y)||0;const d=Math.hypot(x,y);if(d<.18)return {x:0,y:0};const k=Math.min(1,(d-.18)/.76)/d;return {x:x*k,y:y*k};},
+ sony(p){return /054c|dualsense|dualshock|playstation|wireless controller/i.test(p?.id||'')&&!/xbox/i.test(p?.id||'');},
+ pressed(action,down){const b=this.bindings[action];return !!down[b]&&!this.muted.has(b);},
+ inMatch(){return state==='playing'&&!this.sheet&&!view3d.holding&&!this.menuRoot();},
+ input(){
+  const out={x:0,y:0,pass:false,through:false,shoot:false,sprint:false,cross:false,q:false},s=this.read();
+  if(!s||!this.inMatch())return out;
+  out.x=s.left.x;out.y=s.left.y;for(const a of ['pass','through','shoot','cross','sprint'])out[a]=this.pressed(a,s.down);out.q=this.pressed('switch',s.down);
+  return out;
+ },
+ // ---- Every frame -----------------------------------------------------------
+ poll(now){
+  if(onlineServer)return;
+  const all=this.list();
+  if(!all.length){if(this.index>=0)this.lost();return;}
+  // The pad that was touched last is the one that plays.
+  for(const p of all){const s=this.read(p);if(p.index!==this.index&&(this.index<0||s.down.some(Boolean)||Math.hypot(s.left.x,s.left.y)>.5)){if(this.index<0||s.down.some(Boolean))this.adopt(p,s);}}
+  const s=this.read();if(!s)return;
+  const fresh=s.down.map((d,i)=>d&&!this.held[i]);
+  for(const b of [...this.muted])if(!s.down[b])this.muted.delete(b);
+  this.held=s.down;
+  if(!this.using&&(fresh.some(Boolean)||Math.hypot(s.left.x,s.left.y)>.4||Math.hypot(s.right.x,s.right.y)>.4)){
+   // In a menu the first press only shows the frame; nobody chose that button yet.
+   this.use(true);const root=this.menuRoot();if(!this.capture&&(this.sheet||root)&&!(fresh[9]&&root?.id==='pauseMenu')){fresh.fill(false);this.mute(s);}
+  }
+  if(this.capture){this.bind(fresh);return;}
+  if(this.using){
+   const root=this.menuRoot();
+   if(root!==this.root){this.root=root;if(!this.sheet){this.mark(null);this.rect=null;}this.repeat.dir='';this.aimed=true;}
+   if(root||this.sheet)this.menu(root,s,fresh,now);else this.match(s,fresh);
+   this.hints(root);
+  }
+ },
+ adopt(p,s){this.index=p.index;this.kind=this.sony(p)?'ps':'xbox';this.held=this.using?s.down:s.down.map(()=>false);this.settings();setMessage((this.kind==='ps'?'PlayStation':'Xbox')+' kontrolcüsü hazır',1.4);},
+ lost(){
+  this.index=-1;this.held=[];this.muted.clear();this.use(false);this.settings();setMessage('Kontrolcünün bağlantısı kesildi',2);
+  if(!net.active&&(state==='playing'||state==='penalties')&&simulationMode==='manual')togglePause();
+ },
+ use(on){if(this.using===on)return;this.using=on;document.body?.classList?.toggle('padMode',on);if(!on){this.mark(null);this.hints(null);}},
+ mute(s=this.read()){if(s)s.down.forEach((d,i)=>{if(d)this.muted.add(i);});},
+ // ---- Match -----------------------------------------------------------------
+ match(s,fresh){
+  if(view3d.holding&&state==='playing'){if([0,1,2,3].some(i=>fresh[i])){view3d.api()?.skip();clearInput();this.mute(s);}else if(fresh[9])this.pause(s);return;}
+  if(fresh[9]){this.pause(s);return;}
+  if(state==='penalties'){if((fresh[0]||fresh[1]||fresh[this.bindings.shoot])&&penalty&&!penalty.locked){penaltyAction();this.mute(s);}return;}
+  if(state!=='playing')return;
+  if(simulationMode==='watch'){if(fresh[1]){resumeManualControl();this.mute(s);}return;}
+  if(fresh[14]||fresh[15]){const order=['defend','balanced','attack'],next=order[clamp(order.indexOf(tactic)+(fresh[15]?1:-1),0,2)];if(next!==tactic&&!net.active)setTactic(next);}
+  if(fresh[12]&&net.active&&!document.getElementById('quickChat').hidden)document.getElementById('chatToggle').click();
+  // Right stick: a flick picks a man (the next defender, or who gets the ball).
+  const size=Math.hypot(s.right.x,s.right.y),keeper=ball.owner?.team==='blue'&&ball.owner.role==='gk'&&ball.held,restart=setPiece?.team==='blue'&&setPiece.kind!=='penalty';
+  if(size<.35)this.aimed=false;
+  if(keeper||restart){
+   const from=keeper?ball.owner:setPiece.taker,mates=squad('blue').filter(p=>p!==from&&p.role!=='gk');
+   if(keeper&&!mates.includes(keeperPassTarget)){keeperPassTarget=this.open(from,mates);updateKeeperPassUI();}
+   if(size>.55){const t=directionalReceiver(from,s.right,true)||directionalReceiver(from,s.right);if(t)this.target(keeper,t);}
+   else if(fresh[this.bindings.switch]){const order=mates.sort((a,b)=>dist(a.x,a.y,from.x,from.y)-dist(b.x,b.y,from.x,from.y)),now=order.indexOf(keeper?keeperPassTarget:setPiece.target||setPiece.defaultTarget);this.target(keeper,order[(now+1)%order.length]);}
+  }else if(size>.7&&!this.aimed&&defendingControls()){this.aimed=true;if(net.active)this.flick={x:s.right.x,y:s.right.y};else cycleSelected(s.right);}
+ },
+ target(keeper,p){if(keeper){if(keeperPassTarget===p)return;keeperPassTarget=p;updateKeeperPassUI();}else setPiece.target=p;},
+ open(from,mates){let best=null,value=-Infinity;for(const m of mates){const o=nearestPlayer(red,m.x,m.y,true),d=dist(m.x,m.y,from.x,from.y),v=Math.min(120,o?dist(m.x,m.y,o.x,o.y):120)-Math.abs(d-230)*.25;if(v>value){value=v;best=m;}}return best;},
+ pause(s){if(!['playing','penalties','paused'].includes(state)||fastSimulation)return;togglePause();this.mute(s);},
+ rumble(pattern){
+  const p=this.using&&this.device(),motor=p?.vibrationActuator;if(!motor?.playEffect)return;
+  const total=[].concat(pattern).reduce((a,v,i)=>i%2?a:a+v,0),force=clamp(total/110,.18,1);
+  try{motor.playEffect('dual-rumble',{duration:clamp(total*3.2,60,480),startDelay:0,strongMagnitude:force,weakMagnitude:Math.min(1,force+.2)})?.catch?.(()=>{});}catch(_){}
+ },
+ // ---- Menus -----------------------------------------------------------------
+ visible(e){if(!e||e.hidden||e.disabled)return false;const r=e.getBoundingClientRect();if(r.width<2||r.height<2)return false;const c=getComputedStyle(e);return c.visibility!=='hidden'&&c.display!=='none';},
+ menuRoot(){
+  if(typeof getComputedStyle!=='function')return null;
+  const get=id=>document.getElementById(id),shown=id=>{const e=get(id);return e&&!e.hidden&&getComputedStyle(e).display!=='none'?e:null;};
+  if(victoryScareVisible)return get('victoryScare');
+  if(fastSimulation)return null;
+  if(state==='playing'&&net.active){const chat=get('chatMenu');if(chat&&!chat.hidden&&!get('quickChat').hidden)return chat;}
+  if(state==='playing'||state==='penalties')return shown('onlineOffer');
+  return shown('onlineOffer')||shown('managerNegotiation')||shown('pauseMenu')||shown('leagueHub')||shown('endScreen')||shown('teamMenu');
+ },
+ items(root){return Array.from(root.querySelectorAll('button,select,input,summary,[role="button"],[tabindex="0"]')).filter(e=>e.tabIndex>=0&&this.visible(e));},
+ first(root,items){
+  const by=id=>items.find(e=>e.id===id),view=root.id==='teamMenu'?['Quick','League','Online','Settings'].map(n=>document.getElementById('mainView'+n)).find(v=>v&&!v.hidden):null;
+  return by('padKeyA')||by('menuStart')||by('pauseResume')||by('playAgain')||by('leagueNextBtn')||by('onlineAcceptBtn')||by('managerOfferSubmit')||view&&items.find(e=>view.contains(e))||items.find(e=>e.classList.contains('current'))||items[0]||null;
+ },
+ mark(e,scroll=true){
+  if(this.focus&&this.focus!==e)this.focus.classList?.remove('padFocus');
+  this.focus=e;if(!e)return;
+  e.classList.add('padFocus');e.focus?.({preventScroll:true});if(scroll)this.reveal(e);const r=e.getBoundingClientRect();this.rect={x:r.left,y:r.top,w:r.width,h:r.height};this.name={id:e.id,text:e.textContent};
+ },
+ scroller(e){for(let n=e;n&&n!==document.body;n=n.parentElement){const c=getComputedStyle(n);if(/(auto|scroll)/.test(c.overflowY)&&n.scrollHeight>n.clientHeight+4)return n;}return null;},
+ reveal(e){ // keep clear of the edges, sticky bars and the hint line
+  const box=this.scroller(e);if(!box){e.scrollIntoView?.({block:'nearest'});return;}
+  const r=this.area(e),b=box.getBoundingClientRect(),top=b.top+Math.min(90,b.height*.2),bottom=Math.min(b.bottom,innerHeight)-Math.min(130,b.height*.28);
+  if(r.top<top)box.scrollTop-=top-r.top;else if(r.bottom>bottom)box.scrollTop+=Math.min(r.bottom-bottom,r.top-top);
+ },
+ area(e){return (e.closest?.('.pickName')||e).getBoundingClientRect();},
+ // The nearest control in that direction; things on the same row or column first.
+ next(items,dir){
+  const a=this.area(this.focus),flat=dir==='left'||dir==='right',sign=dir==='right'||dir==='down'?1:-1;let best=null,value=Infinity;
+  for(const e of items){
+   if(e===this.focus)continue;const b=this.area(e);
+   const ahead=flat?(sign>0?b.left-a.right:a.left-b.right):(sign>0?b.top-a.bottom:a.top-b.bottom),centre=flat?(b.left+b.width/2-a.left-a.width/2)*sign:(b.top+b.height/2-a.top-a.height/2)*sign;
+   if(centre<=4||ahead<-Math.min(flat?a.width:a.height,flat?b.width:b.height)*.5)continue;
+   const gap=flat?Math.max(0,b.top-a.bottom,a.top-b.bottom):Math.max(0,b.left-a.right,a.left-b.right),off=flat?Math.abs(b.top+b.height/2-a.top-a.height/2):Math.abs(b.left+b.width/2-a.left-a.width/2);
+   if(flat&&gap>8)continue;
+   const v=Math.max(0,ahead)+gap*2.2+off*(flat?1:.18);if(v<value){value=v;best=e;}
+  }
+  return best;
+ },
+ menu(root,s,fresh,now){
+  const box=this.sheet?this.sheet.box:root,items=this.items(box);if(!items.length){if(fresh[1])this.back(root,s);return;}
+  if(!this.focus||!items.includes(this.focus)){ // the screen was redrawn: same control, else the one in its place
+   const old=this.root===root&&this.rect&&this.name,near=()=>items.reduce((a,e)=>{const r=e.getBoundingClientRect(),d=Math.hypot(r.left-this.rect.x,r.top-this.rect.y);return d<a.d?{e,d}:a;},{e:null,d:260}).e;
+   this.mark((old&&(old.id&&items.find(e=>e.id===old.id)||items.find(e=>e.textContent&&e.textContent===old.text)||near()))||this.first(box,items));
+  }
+  // D-pad or left stick, repeating while held.
+  const l=s.left,dir=s.down[12]||l.y<-.55?'up':s.down[13]||l.y>.55?'down':s.down[14]||l.x<-.55?'left':s.down[15]||l.x>.55?'right':'';
+  if(!dir)this.repeat.dir='';
+  else if(dir!==this.repeat.dir||now>=this.repeat.at){
+   this.repeat.at=now+(dir===this.repeat.dir?95:360);this.repeat.dir=dir;
+   const to=this.next(items,dir);if(to)this.mark(to);else if(dir==='up'||dir==='down'){const c=this.scroller(this.focus);if(c)c.scrollTop+=dir==='down'?120:-120;}
+  }
+  if(Math.abs(s.right.y)>.2){const c=this.scroller(this.focus)||this.scroller(box);if(c)c.scrollTop+=s.right.y*18;}
+  if(this.sheet){this.sheet.keys?.(fresh,items);if(!this.sheet)return;if(fresh[1]){this.close();return;}}
+  else{
+   if(fresh[4]||fresh[5])this.tab(root,fresh[5]?1:-1);
+   if(fresh[9]&&(root.id==='pauseMenu'||root.id==='teamMenu')){const b=document.getElementById(root.id==='pauseMenu'?'pauseResume':'menuStart');if(this.visible(b)){this.mute(s);b.click();}return;}
+   if(fresh[1]){this.back(root,s);return;}
+  }
+  if(fresh[0]){this.mute(s);this.activate(this.focus);}
+ },
+ tab(root,step){
+  const nav=root.querySelector('.mainMenuNav,.leagueHubNav');if(!nav)return;const tabs=this.items(nav),at=tabs.findIndex(b=>b.getAttribute('aria-pressed')==='true'),to=tabs[(at+step+tabs.length)%tabs.length];
+  if(to){to.click();this.mark(null);this.rect=null;}
+ },
+ back(root,s){
+  this.mute(s);const press=id=>document.getElementById(id)?.click();
+  switch(root?.id){
+   case 'victoryScare':closeVictoryScare();break;
+   case 'chatMenu':press('chatToggle');break;
+   case 'pauseMenu':press('pauseResume');break;
+   case 'leagueHub':press('leagueHubClose');break;
+   case 'managerNegotiation':press('managerOfferCancel');break;
+   case 'onlineOffer':this.mark(document.getElementById('onlineDeclineBtn'));break; // leaving needs a second press
+   case 'endScreen':this.mark(document.getElementById('endMenu'));break;
+   case 'teamMenu':if(document.getElementById('mainViewQuick').hidden&&!net.active){showMainMenuTab('Quick');this.mark(null);this.rect=null;}break;
+  }
+ },
+ activate(e){
+  if(!e)return;
+  if(e.tagName==='SELECT')this.choose(e);
+  else if(e.tagName==='INPUT'&&!['checkbox','radio','button','submit'].includes(e.type))this.type(e);
+  else{if(this.root?.id==='victoryScare')closeVictoryScare();else e.click();}
+ },
+ // ---- Sheets: list, keyboard, question --------------------------------------
+ show(title,className){
+  this.close();const box=document.createElement('div'),card=document.createElement('section'),h=document.createElement('h2');box.id='padSheet';box.className=className;box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',title);h.textContent=title;card.append(h);box.append(card);document.getElementById('wrap').append(box);
+  this.sheet={box,card,from:this.focus};this.mark(null);this.rect=null;return this.sheet;
+ },
+ close(){const s=this.sheet;if(!s)return;this.sheet=null;s.box.remove();this.mark(s.from?.isConnected?s.from:null);this.mute();},
+ choose(select){
+  const label=(select.labels?.[0]?.firstChild?.textContent||select.getAttribute('aria-label')||'Seç').trim(),sheet=this.show(label,'padList'),list=document.createElement('div');sheet.card.append(list);let group=null;
+  for(const o of select.options){
+   const g=o.parentElement?.tagName==='OPTGROUP'?o.parentElement.label:null;if(g&&g!==group){const t=document.createElement('h3');t.textContent=plainLabel(g);list.append(t);}group=g;
+   const b=document.createElement('button');b.type='button';b.textContent=plainLabel(o.textContent);b.disabled=o.disabled;b.dataset.group=g||'';if(o.selected)b.classList.add('current');
+   b.addEventListener('click',()=>{this.close();if(select.value!==o.value){select.value=o.value;select.dispatchEvent(new Event('input',{bubbles:true}));select.dispatchEvent(new Event('change',{bubbles:true}));}});list.append(b);
+  }
+  sheet.keys=(fresh,items)=>{ // shoulder: next group; trigger: ten further
+   const at=items.indexOf(this.focus);let to=-1;
+   if(fresh[6]||fresh[7])to=clamp(at+(fresh[7]?10:-10),0,items.length-1);
+   else if(fresh[4]||fresh[5]){const g=items[at]?.dataset.group;if(fresh[5])to=items.findIndex((b,i)=>i>at&&b.dataset.group!==g);else{const start=items.findIndex(b=>b.dataset.group===g);to=start<at?start:start>0?items.findIndex(b=>b.dataset.group===items[start-1].dataset.group):-1;}}
+   if(to>=0)this.mark(items[to]);
+  };
+ },
+ type(input){
+  const label=(input.labels?.[0]?.textContent||input.getAttribute('aria-label')||input.placeholder||'Yaz').trim(),number=input.type==='number',sheet=this.show(label,'padKeys'),out=document.createElement('output'),grid=document.createElement('div'),max=input.maxLength>0?input.maxLength:40;
+  let text=String(input.value||''),upper=!number&&!text;const letters=[];
+  const draw=()=>{out.textContent=text||' ';for(const b of letters)b.textContent=upper?b.dataset.key.toLocaleUpperCase('tr'):b.dataset.key;};
+  const add=c=>{if(text.length<max){text+=upper?c.toLocaleUpperCase('tr'):c;upper=!number&&input.type!=='search'&&c===' ';draw();}},erase=()=>{text=text.slice(0,-1);draw();};
+  const done=()=>{this.close();input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));if(input.type==='search'&&text)input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));};
+  grid.className='padKeyGrid';const row=(keys,wide)=>{const r=document.createElement('div');if(wide)r.className='wide';for(const k of keys){const b=document.createElement('button');b.type='button';if(typeof k==='string'){b.dataset.key=k;b.textContent=k;letters.push(b);if(k==='a'||k==='5')b.id=grid.querySelector('#padKeyA')?'':'padKeyA';b.addEventListener('click',()=>add(k));}else{b.textContent=k[0];b.addEventListener('click',k[1]);}r.append(b);}grid.append(r);};
+  if(number){row([...'123']);row([...'456']);row([...'789']);row([...'0']);}else{row([...'1234567890']);row([...'qwertyuıopğü']);row([...'asdfghjklşi']);row([...'zxcvbnmöç.-']);letters.forEach(b=>{if(b.dataset.key==='5')b.id='';if(b.dataset.key==='a')b.id='padKeyA';});}
+  row([...(number?[]:[['Büyük harf',()=>{upper=!upper;draw();}],['Boşluk',()=>add(' ')]]),['Sil',erase],['Tamam',done]],true);sheet.card.append(out,grid);draw();
+  sheet.keys=fresh=>{if(fresh[2])erase();else if(fresh[3]&&!number)add(' ');else if(fresh[9])done();};
+ },
+ ask(text,yes,run,no){
+  const sheet=this.show(text,'padAsk'),row=document.createElement('div');let answered=false;for(const [name,go] of [['Vazgeç',false],[yes,true]]){const b=document.createElement('button');b.type='button';b.textContent=name;b.addEventListener('click',()=>{answered=true;this.close();if(go)run();else no?.();});row.append(b);}sheet.card.append(row);
+  sheet.keys=fresh=>{if(fresh[1]&&!answered){answered=true;this.close();no?.();}};
+ },
+ // ---- Labels, hints and settings --------------------------------------------
+ glyph(b){return this.kind==='ps'&&b>=0&&b<4?`<i class="padGlyph" role="img" aria-label="${PAD_NAMES.ps[b]}"><svg viewBox="0 0 16 16" aria-hidden="true">${PAD_SHAPES[b]}</svg></i>`:`<i class="padGlyph">${b===-1?'Sağ analog':PAD_NAMES[this.kind][b]||b}</i>`;},
+ hints(root){
+  const box=document.getElementById('padHints');if(!box)return;const b=this.bindings;let list=[];
+  if(this.using){
+   if(this.sheet)list=this.sheet.box.className==='padKeys'?[[0,'Yaz'],[2,'Sil'],[3,'Boşluk'],[9,'Tamam'],[1,'Vazgeç']]:this.sheet.box.className==='padList'?[[0,'Seç'],[1,'Geri'],[5,'Sonraki grup'],[7,'10 aşağı']]:[[0,'Seç'],[1,'Vazgeç']];
+   else if(root){list=[[0,'Seç']];if(root.id==='teamMenu')list.push([5,'Sonraki sekme'],[9,'Sahaya çık']);else if(root.id==='leagueHub')list.push([5,'Sonraki sekme'],[1,'Ana menü']);else if(root.id==='pauseMenu')list.push([1,'Maça dön']);else if(root.id!=='endScreen')list.push([1,'Geri']);if(root.id==='teamMenu'&&document.getElementById('mainViewQuick').hidden)list.pop(),list.push([1,'Hızlı maç']);}
+   else if(state==='penalties'&&penalty&&!penalty.locked)list=[[0,'İbreyi durdur'],[9,'Duraklat']];
+   else if(state==='playing'&&!view3d.holding){
+    const keeper=ball.owner?.team==='blue'&&ball.owner.role==='gk'&&ball.held,mine=setPiece?.team==='blue';
+    if(simulationMode==='watch')list=[[1,'Kontrolü al'],[9,'Duraklat']];
+    else if(keeper)list=[[-1,'Oyuncu seç'],[b.pass,'Elle at']];
+    else if(mine&&setPiece.kind==='penalty')list=[[b.shoot,'Şut, yönle köşe seç']];
+    else if(mine)list=[[-1,'Oyuncu seç'],[b.pass,'Pas'],[b.cross,'Orta'],...(setPiece.kind==='free-kick'?[[b.shoot,'Şut']]:[])];
+    else if(elapsed<14)list=defendingControls()?[[b.pass,'Pres'],[b.shoot,'Müdahale'],[b.cross,'Kay'],[b.switch,'Değiştir']]:[[b.pass,'Pas'],[b.shoot,'Şut'],[b.cross,'Orta'],[b.through,'Ara pas']];
+   }
+  }
+  const key=this.kind+JSON.stringify(list);if(key===this.hint)return;this.hint=key;box.hidden=!list.length;box.className=root||this.sheet?'inMenu':'inMatch';box.innerHTML=list.map(([k,t])=>`<span>${this.glyph(k)}${t}</span>`).join('');
+  document.getElementById('wrap').style.setProperty('--pad-bar',list.length&&box.className==='inMenu'?box.offsetHeight+'px':'0px');
+ },
+ settings(){
+  const rows=document.getElementById('padBindingRows');if(!rows)return;const p=this.device();
+  document.getElementById('padStatus').textContent=p?(this.kind==='ps'?'PlayStation':'Xbox')+' düzeninde bir kontrolcü bağlı.':'Bağlı kontrolcü yok. Kablo veya Bluetooth ile bağla, sonra bir tuşuna bas.';
+  rows.replaceChildren();
+  for(const [action,label] of Object.entries(PAD_ACTIONS)){
+   const row=document.createElement('div'),name=document.createElement('span'),button=document.createElement('button');row.className='keyBindingRow padRow';name.textContent=label;button.type='button';button.id='padBind-'+action;
+   const waiting=this.capture===action;if(waiting)button.textContent='Tuşa bas…';else button.innerHTML=this.glyph(this.bindings[action]);button.classList.toggle('listening',waiting);button.disabled=!p;button.setAttribute('aria-label',label+' · '+(waiting?'yeni tuşa bas':PAD_NAMES[this.kind][this.bindings[action]]));
+   button.addEventListener('click',()=>{this.capture=action;this.settings();});row.append(name,button);rows.append(row);
+  }
+ },
+ bind(fresh){
+  const b=fresh.findIndex((f,i)=>f&&!this.muted.has(i));if(b<0)return;const action=this.capture;this.capture=null;this.muted.add(b);
+  if(b<8||b===10||b===11){const other=Object.keys(PAD_ACTIONS).find(a=>a!==action&&this.bindings[a]===b);if(other)this.bindings[other]=this.bindings[action];this.bindings[action]=b;saveSettings();}
+  this.settings();
+ },
+ restore(saved){
+  if(!saved||typeof saved!=='object')return;const keys=Object.keys(PAD_ACTIONS),values=keys.map(a=>saved[a]);
+  if(values.every(v=>Number.isInteger(v)&&v>=0&&(v<8||v===10||v===11))&&new Set(values).size===keys.length)this.bindings=Object.fromEntries(keys.map(a=>[a,saved[a]]));
+ },
+ init(){
+  const box=document.createElement('div');box.id='padHints';box.hidden=true;document.getElementById('wrap').append(box);
+  document.getElementById('resetPadBindings')?.addEventListener('click',()=>{this.bindings={...DEFAULT_PAD_BINDINGS};this.capture=null;this.settings();saveSettings();});
+  const other=()=>{if(this.using){this.use(false);}if(this.capture){this.capture=null;this.settings();}};
+  window.addEventListener('pointerdown',other,true);window.addEventListener('keydown',e=>{if(e.isTrusted!==false)other();},true);
+  this.settings();
+ }
+};
+function plainLabel(text){return String(text).replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\u{E0020}-\u{E007F}\uFE0F\u200D]/gu,'').replace(/\s+/g,' ').trim();}
+// A yes/no question every input device can answer.
+function askUser(text,yes,run,no){if(pad.using)pad.ask(text,yes,run,no);else if(window.confirm(text))run();else no?.();}
 // --- Achievements (stored only in this browser) ---
 const ACHIEVEMENTS=[
  ['first_win','İlk galibiyet','Herhangi bir maçı kazan.'],
@@ -8642,6 +8911,7 @@ let fatalError = false;
 let accumulator=0;
 function loop(now){
   syncWakeLock();
+  try{pad.poll(now);}catch(err){console.error(err);}
   if(net.active&&!onlineServer){onlineClientFrame(now);last=now;accumulator=0;drawFrame(now);requestAnimationFrame(loop);return;}
   const frame=Math.min(Math.max((now-last)/1000,0),.2);last=now;
   if(!fastSimulation&&!view3d.holding)accumulator+=frame;else accumulator=0;
@@ -8752,7 +9022,7 @@ function tone(freq,duration,volume=.06){
   }catch(e){}
 }
 function saveSettings(){
-  try{localStorage.setItem('miniSaha.settings.v2',JSON.stringify({blue:teamChoice.blue,red:teamChoice.red,difficulty:el.diff.value,duration:document.getElementById('duration').value,tactic,soundEnabled,commentatorEnabled,commentaryVoiceChoice,embeddedVoiceVersion:1,commentaryProfile,commentaryProfileVoices,commentaryAllegiance,matchSize,formation,formation5,keyBindings,vibrationEnabled,wakeLockEnabled,scareEnabled,switchMode,view3d:{enabled:view3d.enabled,cinema:view3d.cinema,camera:view3d.camera,quality:view3d.quality}}));}catch(e){}
+  try{localStorage.setItem('miniSaha.settings.v2',JSON.stringify({blue:teamChoice.blue,red:teamChoice.red,difficulty:el.diff.value,duration:document.getElementById('duration').value,tactic,soundEnabled,commentatorEnabled,commentaryVoiceChoice,embeddedVoiceVersion:1,commentaryProfile,commentaryProfileVoices,commentaryAllegiance,matchSize,formation,formation5,keyBindings,padBindings:pad.bindings,vibrationEnabled,wakeLockEnabled,scareEnabled,switchMode,view3d:{enabled:view3d.enabled,cinema:view3d.cinema,camera:view3d.camera,quality:view3d.quality}}));}catch(e){}
 }
 function recordMatch(){
   if(historySaved) return;
@@ -8791,12 +9061,11 @@ function filterTeams(side){
   select.value=teamChoice[side];
 }
 function openMenu(){
-  if(net.active){if(net.phase==='waiting'||net.phase==='joining'||window.confirm('Çevrimiçi maçtan ayrılmak istiyor musun?')){leaveOnline();fullReset();onlineStatus('Eşleştirmeden ayrıldın.');}return;}
+  if(net.active){const leave=()=>{leaveOnline();fullReset();onlineStatus('Eşleştirmeden ayrıldın.');};if(net.phase==='waiting'||net.phase==='joining')leave();else askUser('Çevrimiçi maçtan ayrılmak istiyor musun?','Ayrıl',leave);return;}
   if(state==='ready' || state==='ended'){fullReset();return;}
   const was=state;
   if(state!=='paused') togglePause();
-  if(window.confirm('Devam eden maç bitsin ve takım seçimi açılsın mı?')) fullReset();
-  else if(was!=='paused') togglePause();
+  askUser('Devam eden maç bitsin ve takım seçimi açılsın mı?','Maçı bitir',fullReset,()=>{if(was!=='paused')togglePause();});
 }
 function initEnhancements(){
  document.getElementById('bestLineupBtn').addEventListener('click',applyStrongestLineups);
@@ -8824,7 +9093,7 @@ function initEnhancements(){
   try{
     const s=JSON.parse(localStorage.getItem('miniSaha.settings.v2')||'null');
     if(s){
-      restoreKeyBindings(s.keyBindings);
+      restoreKeyBindings(s.keyBindings);pad.restore(s.padBindings);
       if(COUNTRY_TEAMS.some(t=>t.key===s.blue))teamChoice.blue=s.blue;
       if(COUNTRY_TEAMS.some(t=>t.key===s.red))teamChoice.red=s.red;
       if(DIFF[s.difficulty])el.diff.value=s.difficulty;
@@ -8845,7 +9114,7 @@ function initEnhancements(){
     const saved=JSON.parse(localStorage.getItem('miniSaha.history.v2')||'[]');
     if(Array.isArray(saved))history=saved.filter(m=>m&&typeof m.blue==='string'&&typeof m.red==='string'&&Number.isFinite(m.b)&&Number.isFinite(m.r)).slice(0,5);
   }catch(e){}
-  initCommentary();initKeyBindings();canvas.tabIndex=0;canvas.setAttribute('aria-label','Futbol sahası. Klavye kontrolleri menüde düzenlenebilir.');canvas.addEventListener('pointerdown',focusGame);
+  initCommentary();initKeyBindings();pad.init();canvas.tabIndex=0;canvas.setAttribute('aria-label','Futbol sahası. Klavye kontrolleri menüde düzenlenebilir.');canvas.addEventListener('pointerdown',focusGame);
   const formationSelect=document.getElementById('formationSelect');syncFormationSelect();
   formationSelect.addEventListener('change',()=>{if(!formationKeys().includes(formationSelect.value)||net.active)return;if(matchSize===5)formation5=formationSelect.value;else formation=formationSelect.value;fullReset();saveSettings();});
   function modeLabel(){document.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('active',Number(b.dataset.mode)===matchSize);b.setAttribute('aria-pressed',String(Number(b.dataset.mode)===matchSize));});}
@@ -9446,7 +9715,7 @@ function renderManager(){
  ensureManagerCare(m);const jobs=document.getElementById('managerJobPanel'),offers=document.getElementById('managerJobOffers');jobs.hidden=!m.sacked&&!m.offers.length;offers.replaceChildren();
  document.getElementById('managerJobTitle').textContent=m.sacked?'Görevden alındın · İş teklifleri':'İş teklifleri';
  document.getElementById('managerJobInfo').textContent=m.sacked?'Kariyerine devam etmek için bir kulübün teklifini kabul et. Yeni kulübün kadrosu, bütçesi ve hedefi ile aynı sezondan devam edersin.':m.trust<30?'Yönetim güveni kritik seviyede.':'Başka kulüpler seninle çalışmak istiyor. Kabul edersen mevcut kulübün kadrosu orada kalır.';
- for(const o of m.offers){const row=document.createElement('div');row.className='managerSearchCard';const info=document.createElement('span');info.textContent=getCountry(o.club).name+' · Kadro ortalaması '+managerStrength(o.club).toFixed(1);const accept=document.createElement('button');accept.textContent='Teklifi kabul et';accept.disabled=net.active||!['ready','ended'].includes(state);accept.addEventListener('click',()=>{if(window.confirm(getCountry(o.club).name+' teklifi kabul edilsin mi?'))acceptManagerJob(o.club);});row.append(info,accept);offers.append(row);}
+ for(const o of m.offers){const row=document.createElement('div');row.className='managerSearchCard';const info=document.createElement('span');info.textContent=getCountry(o.club).name+' · Kadro ortalaması '+managerStrength(o.club).toFixed(1);const accept=document.createElement('button');accept.textContent='Teklifi kabul et';accept.disabled=net.active||!['ready','ended'].includes(state);accept.addEventListener('click',()=>{askUser(getCountry(o.club).name+' teklifi kabul edilsin mi?','Kabul et',()=>acceptManagerJob(o.club));});row.append(info,accept);offers.append(row);}
  if(!m.sacked&&m.offers.length){const decline=document.createElement('button');decline.textContent='Teklifleri reddet';decline.addEventListener('click',()=>{m.offers=[];managerLog('İş tekliflerini reddettin.');saveLeague();renderLeague();});offers.append(decline);}
  if(m.warned&&!m.sacked)document.getElementById('managerOffice').textContent+=' · Yönetim uyarısı';
  const fitness=document.getElementById('managerFitness');fitness.replaceChildren();for(const p of [...m.players].sort((a,b)=>((m.injuries[b.id]||0)+(m.suspensions[b.id]||0))-((m.injuries[a.id]||0)+(m.suspensions[a.id]||0))||managerMorale(m,a)-managerMorale(m,b))){const row=document.createElement('div');row.className='managerDevelopmentRow';const v=managerMorale(m,p);row.textContent=p.name+' · Moral '+v+' ('+(v>=72?'yüksek':v>=45?'normal':'düşük')+')'+(m.injuries[p.id]?' · Sakat: '+m.injuries[p.id]+' hafta':'')+(m.suspensions[p.id]?' · Cezalı: '+m.suspensions[p.id]+' maç':'');fitness.append(row);}
@@ -9508,7 +9777,11 @@ function loadLeagueSlot(){
  activeLeagueSlot=index;leagueSeason=saved;leagueMatchContext=null;lastLeagueMatch=false;persistLeagueSlots();fullReset();document.getElementById('leagueSelect').value=saved.league;fillLeagueTeams();openLeagueHub();
 }
 function deleteLeagueSlot(){
- if(!leagueSlotAvailable())return;const index=Number(document.getElementById('leagueSlotSelect').value),record=leagueSlots[index];if(!record||!window.confirm((index+1)+'. yuvadaki '+getCountry(record.season.club).name+' kariyeri silinsin mi?'))return;
+ if(!leagueSlotAvailable())return;const index=Number(document.getElementById('leagueSlotSelect').value),record=leagueSlots[index];if(!record)return;
+ askUser((index+1)+'. yuvadaki '+getCountry(record.season.club).name+' kariyeri silinsin mi?','Sil',()=>removeLeagueSlot(index));
+}
+function removeLeagueSlot(index){
+ const record=leagueSlots[index];if(!record||!leagueSlotAvailable())return;
  leagueSlots[index]=null;if(!persistLeagueSlots()){leagueSlots[index]=record;renderLeague();return;}
  if(index===activeLeagueSlot){leagueSeason=null;leagueMatchContext=null;lastLeagueMatch=false;try{localStorage.setItem(LEAGUE_STORAGE,'null');}catch{}fullReset();}renderLeague();
 }
@@ -9606,12 +9879,12 @@ function fillLeagueTeams(){
  const select=document.getElementById('leagueTeamSelect'),previous=select.value;select.replaceChildren();for(const key of leagueTeams(document.getElementById('leagueSelect').value)){const option=document.createElement('option');option.value=key;option.textContent=getCountry(key).name;select.append(option);}
  const keys=leagueTeams(document.getElementById('leagueSelect').value);select.value=keys.includes(previous)?previous:keys.includes(teamChoice.blue)?teamChoice.blue:keys[0];
 }
-function createLeagueSeason(){
+function createLeagueSeason(overwrite=false){
  if(net.active||!['ready','ended'].includes(state))return;
  const league=document.getElementById('leagueSelect').value,club=document.getElementById('leagueTeamSelect').value,teams=leagueTeams(league);if(!LEAGUES[league]||!teams.includes(club))return;
  if(leagueSaveFailed&&leagueSeason&&!saveLeague())return;
  let slot=Number(document.getElementById('leagueSlotSelect').value);if(!Number.isInteger(slot)||slot<0||slot>=LEAGUE_SLOT_COUNT)slot=activeLeagueSlot;
- if(leagueSlots[slot]){const empty=leagueSlots.findIndex(s=>!s);if(empty>=0)slot=empty;else if(!window.confirm('30 kayıt yuvası dolu. '+(slot+1)+'. yuvadaki kariyerin üzerine yazılsın mı?'))return;}
+ if(leagueSlots[slot]){const empty=leagueSlots.findIndex(s=>!s);if(empty>=0)slot=empty;else if(overwrite!==true){askUser('30 kayıt yuvası dolu. '+(slot+1)+'. yuvadaki kariyerin üzerine yazılsın mı?','Üzerine yaz',()=>createLeagueSeason(true));return;}}
  activeLeagueSlot=slot;document.getElementById('leagueSlotSelect').value=String(slot);
  const pair=leaguePair(league);leagueSeason={version:2,id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),...leagueDivision(league),club,tactics:{formation,tactic},season:'2026–27',partner:leagueDivision(league===pair.upper?pair.lower:pair.upper)};if(document.getElementById('leagueCareerMode').value==='manager')leagueSeason.manager=createManager(document.getElementById('managerName').value);leagueSeason.cup=makeLeagueCup(leagueSeason);saveLeague();renderLeague();openLeagueHub();
 }
@@ -9886,7 +10159,7 @@ function onlineClientFrame(now){
   ball.x=lerp(b.ballFrom[0],b.ballTo[0],t)+(b.ballTo[2]||0)*extra;ball.y=lerp(b.ballFrom[1],b.ballTo[1],t)+(b.ballTo[3]||0)*extra;
  }
  if(net.socket?.readyState===1&&now-net.lastPing>2000){net.lastPing=now;net.socket.send(JSON.stringify({type:'ping',at:performance.now()}));}
- const inp=state==='paused'||net.focused===false||document.hidden?{x:0,y:0}:inputState(1/60),input={x:inp.x,y:inp.y,sprint:inp.sprint,switch:inp.qPressed,power:{},target:keeperPassTarget?slots.blue.indexOf(keeperPassTarget):setPiece?.team==='blue'&&setPiece.target?slots.blue.indexOf(setPiece.target):-1};
+ const inp=state==='paused'||net.focused===false||document.hidden?{x:0,y:0}:inputState(1/60),input={x:inp.x,y:inp.y,sprint:inp.sprint,switch:inp.qPressed,power:{},...(inp.qAim||{}),target:keeperPassTarget?slots.blue.indexOf(keeperPassTarget):setPiece?.team==='blue'&&setPiece.target?slots.blue.indexOf(setPiece.target):-1};
  let edge=false;
  for(const k of ['pass','through','cross','shoot']){
   input[k]=!!inp[k+'Down'];if(inp[k+'Pressed'])net.buttonAt[k]=now;

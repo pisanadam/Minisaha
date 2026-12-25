@@ -88,6 +88,15 @@ Olaylara göre seçilen **3.060 benzersiz replik** vardır. Faul, sarı/kırmız
 - **Ayarlar → Savunmada oyuncu değişimi:** açık, yalnız boş ve havadan toplar, kapalı. Çevrimiçi maçta akıllı seçim her zaman açıktır.
 - Kontrol: `tests/player-switch.cjs`.
 
+### Kontrolcü (Xbox, PlayStation)
+
+- Oyunun tamamı kontrolcüyle oynanır: menüler, kariyer, oyuncu değişikliği, maç, penaltılar, çevrimiçi. Kabloyla veya Bluetooth ile bağla, bir tuşa bas; tarayıcı kontrolcüyü ilk basışta tanır.
+- **Maç:** A/✕ pas ve pres, B/○ şut ve ayakta müdahale, X/□ orta ve kayarak müdahale, Y/△ ara pas ve ikinci pres, LB/L1 oyuncu değiştir, RT/R2 koş, Menü/Options duraklat, sağ–sol yön tuşu taktik. Sağ analog savunmada o yöndeki oyuncuya geçer; kaleci atışında ve duran topta alıcıyı seçer. Seremoni ve tekrar dört ana tuştan biriyle geçilir.
+- **Menüler:** yön tuşları veya sol analog gezdirir, A/✕ seçer, B/○ geri döner, LB–RB / L1–R1 sekme değiştirir. Listeler, yazı alanları ve onay soruları kontrolcü için oyunun kendi pencerelerinde açılır.
+- Tuşlar **Ayarlar → Kontrolcü** bölümünden değiştirilir. Ekrandaki tuş adları bağlı kontrolcüye uyar. Kontrolcü maçta koparsa oyun durur. Titreşim, tarayıcı desteklerse çalışır.
+- Tarayıcılar ses ve tam ekran için kontrolcü tuşunu yeterli saymayabilir; bir kez tıklamak veya dokunmak gerekir.
+- Kontrol: `tests/gamepad.cjs`.
+
 ### 3D maç görünümü
 
 - Maçlar 3D stadyumda, insan modelli futbolcularla oynanır. Oyuncular gerçek adları, forma numaraları, boyları, ten, saç ve sakal özellikleriyle; takımlar kendi renk ve desenleriyle sahaya çıkar. Fizik, yapay zekâ, kariyer ve çevrimiçi kurallar 2D görünümle aynıdır.
