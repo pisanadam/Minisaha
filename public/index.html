@@ -1142,7 +1142,9 @@ function keeperPositionY(gk,goalX){
  const goalLine=gk.team==='blue'?FIELD.l:FIELD.r;
  const depth=Math.abs(goalX-goalLine),distance=Math.max(depth,Math.abs(ball.x-goalLine));
  // Cover the shooting angle; do not follow a winger all the way to one post.
- return clamp(GOAL.cy+(ball.y-GOAL.cy)*depth/distance,GOAL.top+gk.r,GOAL.bot-gk.r);
+ // From a wide spot he guards the near post first, which leaves the far corner.
+ const wide=clamp(Math.abs(ball.y-GOAL.cy)/(distance+40),0,1);
+ return clamp(GOAL.cy+(ball.y-GOAL.cy)*depth/distance+Math.sign(ball.y-GOAL.cy)*wide*18,GOAL.top+gk.r,GOAL.bot-gk.r);
 }
 function beginKeeperDive(gk,direction){
  const incoming=incomingKeeperBall(gk),skill=keeperSkills(gk);
@@ -7218,16 +7220,18 @@ function shootBall(p, power=0.65, aimX=0, aimY=0, ai=null){
   const ownHalf = team==='blue' ? p.x < FIELD.cx : p.x > FIELD.cx;
   const goalDist = dist(p.x,p.y,targetX,GOAL.cy),half=(GOAL.bot-GOAL.top)*.5;
   power=clamp(power,0,1);
-  // Without an up/down direction the striker picks the open corner himself.
+  // The stick picks the corner; without an up/down direction the striker takes
+  // the one the keeper leaves open. Both go just inside the post, not at him.
   let aim=clamp(aimY,-1,1);
-  if(human)aim=Math.abs(aim)<.28?(planAIShot(p)?.aim??0)*.86:Math.sign(aim)*lerp(.40,.62,(Math.abs(aim)-.28)/.72);
+  if(human)aim=(Math.abs(aim)<.28?openCorner(p,targetX):Math.sign(aim))*lerp(.63,.70,clamp((Math.abs(aim)-.28)/.72,0,1));
   // What makes a shot hard: distance, a defender in the way, full speed, a turned body and brute force.
   const marker=nearestPlayer(squad(otherTeam(team)),p.x,p.y,false),near=marker?dist(p.x,p.y,marker.x,marker.y):200;
   const far=clamp((goalDist-190)/280,0,1),pressed=clamp((62-near)/40,0,1),pace=clamp(Math.hypot(p.vx,p.vy)/180,0,1);
   const toGoal=norm(targetX-p.x,GOAL.cy-p.y),turned=clamp(.35-(p.faceX*toGoal.x+p.faceY*toGoal.y),0,1);
   const strain=1+pressed*.45+pace*.18+turned*.6+Math.max(0,power-OVERHIT)*4;
-  const baseErr=(ai&&!human?ai.err:human?15:aiParams(team).err)/profile(p).shot;
-  const err=(baseErr*(.62+far*.55)+far*20+(ownHalf?40:0))*strain;
+  const baseErr=(ai?ai.err:aiParams(team).err)/profile(p).shot;
+  // A person's well-timed shot goes where it was aimed; rushing, distance and holding too long spoil it.
+  const err=human?((4+far*11)/profile(p).shot+(ownHalf?40:0))*(1+pressed*.8+pace*.18+turned*1.2)+Math.max(0,power-OVERHIT)*260:(baseErr*(.62+far*.55)+far*20+(ownHalf?40:0))*strain;
   let targetY=GOAL.cy+aim*half+rnd(-err,err);
   if(!Number.isFinite(targetY))targetY=GOAL.cy;
   targetY=clamp(targetY,GOAL.top-70,GOAL.bot+70);
@@ -7248,6 +7252,9 @@ function shootBall(p, power=0.65, aimX=0, aimY=0, ai=null){
   ball.shotOnTarget=targetY>GOAL.top+8&&targetY<GOAL.bot-8&&height<CROSSBAR-3&&Math.abs(n.x)>.5;
   ball.saveCounted=false;
   p.faceX=n.x;p.faceY=n.y;p.vx*=.55;p.vy*=.55; // plant the standing foot
+  if(setPiece?.kind==='penalty'&&setPiece.taker===p){ // on a penalty the keeper sometimes reads the kick early
+   const gk=squad(otherTeam(team)).find(o=>o.role==='gk');if(gk){gk.trackingShot=true;gk.readTimer=keeperSkills(gk).reaction*(Math.random()<.3?.2:1);}
+  }
   sayCommentary('shot',{player:p,team},3);
   stats[team].shots++; tone(110,.10,.08);if(team==='blue')haptic(15);
   if(ball.shotOnTarget) stats[team].onTarget++;
@@ -7257,6 +7264,13 @@ function shootBall(p, power=0.65, aimX=0, aimY=0, ai=null){
   return true;
 }
 
+function openCorner(p,goalX){
+ const keeper=squad(otherTeam(p.team)).find(o=>o.role==='gk');if(!keeper)return 1;
+ // How far each corner's line passes from the keeper, on the way to the goal.
+ const t=clamp((keeper.x-p.x)/((goalX-p.x)||1),0,1),corner=(GOAL.bot-GOAL.top)*.33;
+ const gap=side=>Math.abs(lerp(p.y,GOAL.cy+side*corner,t)-keeper.y-keeper.vy*.12);
+ return gap(1)>=gap(-1)?1:-1;
+}
 function planAIShot(p){
  if(!p||p.role==='gk')return null;
  const dir=p.team==='blue'?1:-1,goalX=dir>0?FIELD.r+15:FIELD.l-15;
@@ -7343,7 +7357,7 @@ function updateKeepers(dt){
   const ownLeft=gk.team==='blue',goalX=ownLeft?FIELD.l+29:FIELD.r-29;
   const incoming=incomingKeeperBall(gk);
   if(incoming){
-   if(!gk.trackingShot){gk.readTimer=skill.reaction*rnd(.35,1.1);gk.trackingShot=true;}
+   if(!gk.trackingShot){gk.readTimer=skill.reaction*rnd(.68,1);gk.trackingShot=true;}
    gk.readTimer=Math.max(0,(gk.readTimer||0)-dt);
    if(gk.readTimer===0){
     gk.aimY=clamp(incoming.y,GOAL.top+gk.r,GOAL.bot-gk.r);
