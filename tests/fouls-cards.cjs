@@ -8,7 +8,7 @@ const sim=frames=>run(`for(let i=0;i<${frames}&&(state==='playing'||state==='pen
 test('foul in the box gives a penalty: specialist taker, keeper home, others outside the area',()=>{
  open();run("window.v=blue.find(p=>p.role==='fw');v.x=FIELD.r-80;v.y=FIELD.cy+20;window.o=red[1];o.x=v.x+12;o.y=v.y;commitFoul(o,v,{})");
  assert.equal(run('setPiece.kind'),'penalty');assert.equal(run('setPiece.team'),'blue');
- assert.equal(run('ball.x'),run('FIELD.r-95'));assert.equal(run('ball.y'),run('FIELD.cy'));
+ assert.equal(run('ball.x'),run('FIELD.r-PITCH.spot'));assert.equal(run('ball.y'),run('FIELD.cy'));
  assert(run("setPiece.taker===blue.filter(p=>p.role!=='gk').sort((a,b)=>(b.roster.finishing||b.overall)-(a.roster.finishing||a.overall))[0]"));
  assert(run("players.filter(p=>p!==setPiece.taker&&p.role!=='gk').every(p=>!inPenaltyArea('red',p.x,p.y))"));
  assert.equal(run('stats.red.fouls'),1);

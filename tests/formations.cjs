@@ -8,7 +8,7 @@ for(const size of [5,11])for(const key of run(`formationKeys(${size})`)){
  assert.equal(run('activeFormationKey()'),key);assert.equal(ids.formationSelect.value,key);
  assert.equal(JSON.parse(sandbox.localStorage.getItem('miniSaha.settings.v2'))[size===5?'formation5':'formation'],key);
  run('startGame();setPiece=null;resetKickoff("red")');
- assert(run(`blue.length===${size}&&red.length===${size}&&blue.every((p,i)=>p.position===FORMATIONS['${key}'][i][0]&&p.homeX===FORMATIONS['${key}'][i][1]&&p.homeY===FORMATIONS['${key}'][i][2])`));
+ assert(run(`blue.length===${size}&&red.length===${size}&&blue.every((p,i)=>p.position===FORMATIONS['${key}'][i][0]&&p.homeX===px(FORMATIONS['${key}'][i][1])&&p.homeY===py(FORMATIONS['${key}'][i][2]))`));
  assert(run('blue.every((p,i)=>red[i].position===p.position&&red[i].homeX===W-p.homeX&&red[i].homeY===H-p.homeY)'));
  run('togglePause();watchSimulation();for(let i=0;i<240;i++)updateGame(1/60);render()');assert(run('elapsed>0'));
 }

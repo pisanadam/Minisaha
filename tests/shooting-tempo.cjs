@@ -19,7 +19,7 @@ assert(mean(wild,s=>s.goal)<mean(good,s=>s.goal)-.15,'holding to the end is puni
 assert(mean(many(30,.7,{empty:false,distance:150}),s=>s.side??30)>18,'default aim picks a corner');
 for(const aim of [-1,1]){
  const arrived=many(30,.7,{aim}).filter(s=>s.line&&!s.line.post); // the rest touched the post
- assert(arrived.every(s=>Math.sign(s.line.y-310)===aim),'the stick chooses the corner');
+ assert(arrived.every(s=>Math.sign(s.line.y-run('FIELD.cy'))===aim),'the stick chooses the corner');
  assert(arrived.length>=17,'most corner shots stay clear of the post: '+arrived.length+'/30');
 }
 // Crossbar: a ball arriving at its height comes back into play.

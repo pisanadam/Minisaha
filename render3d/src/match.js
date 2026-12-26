@@ -7,7 +7,7 @@ import {Animator, actionInfo} from './anim.js';
 import {kitTexture, decalTexture, shirtName, contrast} from './kit.js';
 import {lookFor, random} from './looks.js';
 import {homeKit, kitsFor, ink, label, distance} from './teams.js';
-import {Stadium, M, ZS, toX, toZ, HALF, GOAL} from './stadium.js';
+import {Stadium, M, ZS, toX, toZ, HALF, usePitch, GOAL} from './stadium.js';
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 const wrap = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; };
@@ -68,7 +68,7 @@ export class Match3D {
     this.renderer = new THREE.WebGLRenderer({canvas: this.canvas, antialias: LEVELS[this.level].aa, powerPreference: 'high-performance'});
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap; this.renderer.info.autoReset = true;
     this.lost = false; this.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); this.canvas.addEventListener('webglcontextrestored', () => { this.lost = false; });
-    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(26, 16 / 9, .3, 700); this.stadium = new Stadium(this.scene);
+    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(26, 16 / 9, .3, 700); this.stadiums = {}; this.stadium = this.stadiums['86x50'] = new Stadium(this.scene); this.ground = '86x50';
     this.actors = new Map(); this.queue = []; this.S = 1.45; this.last = 0; this.prev = {}; this.cam = {x: 0, z: 0, reach: 20, shake: 0}; this.fade = 0; this.ratio = 1; this.slow = 0; this.samples = [];
     this.ball = {x: 0, y: 0, z: 0, spin: 0}; this.history = []; this.lag = 0; this.excite = {blue: .12, red: .12}; this.cine = null; this.mood = null;
     this.ring = {head: 0, size: 0, t: 0, actors: [], ball: new Float32Array(FRAMES * 7)};
@@ -78,6 +78,13 @@ export class Match3D {
     // Shirt numbers and captions are drawn on canvases, which do not wait for fonts.
     await Promise.all(['800 condensed 20px Anybody', '600 16px Archivo'].map(f => document.fonts?.load(f, 'Şğ 0–9').catch(() => 0)));
     this.assets = await loadAssets(window.MINISAHA_PLAYERS3D); this.align = alignments(this.assets); this.stadium.setPeople(this.assets.textures.crowd); return this; }
+  // Each pitch size has a stadium of its own, built when first needed.
+  settle(p) {
+    const key = p.w + 'x' + p.h; if (key === this.ground) return; this.ground = key; usePitch(p); const old = this.stadium, s = old.sun.shadow; s.map?.dispose(); s.map = null;
+    this.stadium = this.stadiums[key] ||= new Stadium(this.scene); for (const v of Object.values(this.stadiums)) v.root.visible = v === this.stadium;
+    old.env?.dispose(); old.env = null; old.mirror = undefined; if (this.assets) this.stadium.setPeople(this.assets.textures.crowd);
+    this.offside.scale.z = HALF.z / 25; this.matchup = ''; this.path.length = 0; this.applyLevel();
+  }
   applyLevel() {
     const l = LEVELS[this.level]; this.renderer.shadowMap.enabled = !!l.shadow; this.ratio = 1; this.samples = [];
     const s = this.stadium.sun.shadow; if (l.shadow && s.mapSize.x !== l.shadow) { s.mapSize.set(l.shadow, l.shadow); s.map?.dispose(); s.map = null; }
@@ -118,6 +125,7 @@ export class Match3D {
   // ---- Squads ------------------------------------------------------------
   keyOf(p) { return p.team + ':' + (p.roster?.id ?? p.num); }
   sync(s) {
+    this.settle(s.pitch);
     const id = [s.teams.blue.key, s.teams.red.key].join('|');
     if (id !== this.matchup) {
       this.matchup = id; this.kits = kitsFor(homeKit(s.teams.blue, s.teams.blue.kit), homeKit(s.teams.red, s.teams.red.kit));
@@ -330,7 +338,7 @@ export class Match3D {
   }
   moveReferee(dt, s, ball) {
     const a = this.referee; if (!a) return; a.hidden = !!s.penalties; const S = this.S;
-    const gx = clamp(ball.x * .86 - Math.sign(ball.x || 1) * 5, -36, 36), gz = clamp(ball.z * .55 + 8.5, -17, 20), dx = gx - a.x, dz = gz - a.z, d = Math.hypot(dx, dz), v = d > 3 ? Math.min(6.6, d * .9) * S * .8 : 0;
+    const gx = clamp(ball.x * .86 - Math.sign(ball.x || 1) * 5, -HALF.x + 7, HALF.x - 7), gz = clamp(ball.z * .55 + 8.5, -HALF.z + 8, HALF.z - 5), dx = gx - a.x, dz = gz - a.z, d = Math.hypot(dx, dz), v = d > 3 ? Math.min(6.6, d * .9) * S * .8 : 0;
     const act = this.refAct; if (act && (act.t -= dt) <= 0) this.refAct = null;
     a.step(dt, S, d ? a.x + dx / d * Math.min(v * dt, d) : a.x, d ? a.z + dz / d * Math.min(v * dt, d) : a.z, {free: true, ball, poses: this.refAct ? {[this.refAct.pose]: 1} : {}, crouch: 0, yaw: v > 2 ? Math.atan2(dx, dz) : Math.atan2(ball.x - a.x, ball.z - a.z)});
   }
@@ -339,13 +347,13 @@ export class Match3D {
     if (win && a !== m.scorer && a.role !== 'gk') inp.poses.armsUp = a.seed > .4 ? 1 : 0; else if (win) inp.poses[a === m.scorer ? 'point' : 'armsUp'] = 1; else inp.poses[a.role === 'gk' || a.seed < .35 ? 'headHands' : 'hips'] = 1;
   }
   goal(s) {
-    const team = s.score.blue > (this.prev.blue ?? 0) ? 'blue' : s.score.red > (this.prev.red ?? 0) ? 'red' : s.ball.x > 500 ? 'blue' : 'red', side = team === 'blue' ? 1 : -1, last = s.scorer || s.ball.lastPlayer;
+    const team = s.score.blue > (this.prev.blue ?? 0) ? 'blue' : s.score.red > (this.prev.red ?? 0) ? 'red' : toX(s.ball.x) > 0 ? 'blue' : 'red', side = team === 'blue' ? 1 : -1, last = s.scorer || s.ball.lastPlayer;
     const scorer = last && last.team === team ? this.actor(last) : null; this.excite[team] = 1.15; this.excite[other(team)] = 0;
-    this.stadium.goals[side].strike(clamp(s.ball.z * ZS + .3, .4, 2.6), clamp(toZ(s.ball.y), -5.8, 5.8), 1.1); this.burst(side * 34, 0, team); this.mood = {team, t: 0, scorer};
+    this.stadium.goals[side].strike(clamp(s.ball.z * ZS + .3, .4, 2.6), clamp(toZ(s.ball.y), -5.8, 5.8), 1.1); this.burst(side * (HALF.x - 9), 0, team); this.mood = {team, t: 0, scorer};
     if (this.options.cinema && s.local && scorer) this.startGoal(team, side, scorer, s); else if (scorer) scorer.play('fistPump');
   }
   updateMood(dt, s) {
-    const heat = s.penalties ? .45 : clamp((Math.abs(this.ball.x) - 22) / 18, 0, 1) * .4, attack = this.ball.x > 0 ? 'blue' : 'red';
+    const heat = s.penalties ? .45 : clamp((Math.abs(this.ball.x) - HALF.x + 21) / 18, 0, 1) * .4, attack = this.ball.x > 0 ? 'blue' : 'red';
     for (const t of ['blue', 'red']) { const calm = s.ended ? (s.score[t] >= s.score[other(t)] ? .95 : .04) : t === attack ? .1 + heat : .1; this.excite[t] += (calm - this.excite[t]) * damp(this.excite[t] > calm ? .35 : 1.4, dt); }
     this.stadium.crowdUniforms.uBlue.value = this.excite.blue; this.stadium.crowdUniforms.uRed.value = this.excite.red;
     if (this.mood) { this.mood.t += dt; if (this.mood.t > 1.6 && !(s.goalPause > 0)) this.mood = null; }
@@ -359,7 +367,7 @@ export class Match3D {
   fly(dt) {
     const c = this.camera; c.position.copy(this.eye); if (this.cam.shake > 0) { this.cam.shake = Math.max(0, this.cam.shake - dt * 2.4); const a = this.cam.shake * .05; c.position.x += Math.sin(this.last * .05) * a; c.position.y += Math.cos(this.last * .061) * a; }
     c.lookAt(this.aim); c.updateProjectionMatrix(); c.updateMatrixWorld();
-    const d = this.eye.distanceTo(this.aim), reach = clamp(d * Math.tan(c.fov * Math.PI / 360) * Math.max(1, c.aspect) * 1.55, 7, 46); this.stadium.focus(this.aim.x, clamp(this.aim.z, -14, 14), Math.ceil(reach / 4) * 4);
+    const d = this.eye.distanceTo(this.aim), reach = clamp(d * Math.tan(c.fov * Math.PI / 360) * Math.max(1, c.aspect) * 1.55, 7, 46); this.stadium.focus(this.aim.x, clamp(this.aim.z, 11 - HALF.z, HALF.z - 11), Math.ceil(reach / 4) * 4);
   }
   track(dt, s) {
     const C = CAMERAS[this.options.camera] || CAMERAS.tv, wide = this.w / this.h, tall = wide < 1.25, b = this.ball, sel = this.actor(s.selected), c = this.cam, e = s.ball, free = !e.owner && !s.setPiece;
@@ -367,14 +375,14 @@ export class Match3D {
     // Look where the play is going: along the run of the carrier, or ahead of a pass.
     const vx = (e.owner ? e.owner.vx : e.vx) * M || 0, vy = (e.owner ? e.owner.vy : e.vy) * M || 0, pace = clamp(Math.hypot(vx, vy) / 60, 0, 1);
     let tx = b.x + clamp(vx * (free ? .30 : .26), -7, 7), tz = (b.z + clamp(vy * .2, -4, 4)) * C.follow; if (sel) { tx = lerp(tx, clamp(sel.x, b.x - reach, b.x + reach), .2); tz = lerp(tz, sel.z * C.follow, .22); }
-    if (free) reach *= 1 + pace * .14; if (Math.abs(b.x) > 27) reach *= .95;
+    if (free) reach *= 1 + pace * .14; if (Math.abs(b.x) > HALF.x - 16) reach *= .95;
     // In the attacking third the goal belongs in the picture; a shot is followed all the way.
-    const team = e.owner?.team || e.lastTouch, g = team === 'red' ? -1 : 1, flying = !e.owner && e.shotTeam ? 1 : 0; c.goal = lerp(c.goal || 0, Math.max(ease((b.x * g - 6) / 14), flying) * g, this.camSnap ? 1 : damp(3, dt));
+    const team = e.owner?.team || e.lastTouch, g = team === 'red' ? -1 : 1, flying = !e.owner && e.shotTeam ? 1 : 0; c.goal = lerp(c.goal || 0, Math.max(ease((b.x * g - HALF.x + 37) / 14), flying) * g, this.camSnap ? 1 : damp(3, dt));
     const w = Math.abs(c.goal), side = Math.sign(c.goal) || 1;
     if (w > .01 && !s.setPiece) { tx = lerp(tx, side * (Math.max(b.x * side, 0) + HALF.x + 3) / 2, w); tz = lerp(tz, tz * .7, w); }
     // The ball never leaves the middle of the frame.
     tx = clamp(tx, b.x - reach * .62, b.x + reach * .62); const maxX = Math.max(0, HALF.x + 5 - reach); tx = clamp(tx, -maxX, maxX);
-    const rise = (C.up + (tall ? 9 : 0)) * Math.PI / 180, deep = reach / wide / Math.sin(rise); tz = clamp(tz, b.z - deep * .52, b.z + deep * .8); tz = clamp(tz, -15, 15);
+    const rise = (C.up + (tall ? 9 : 0)) * Math.PI / 180, deep = reach / wide / Math.sin(rise); tz = clamp(tz, b.z - deep * .52, b.z + deep * .8); tz = clamp(tz, 10 - HALF.z, HALF.z - 10);
     if (this.camSnap || !(dt > 0)) { if (this.camSnap) { c.x = tx; c.z = tz; c.reach = reach; c.vx = c.vz = c.vreach = 0; } } else { const hurry = 1 + Math.max(0, Math.abs(b.x - c.x) / reach - .55) * 5; spring(c, 'x', tx, (flying ? .34 : .46) / hurry, dt); spring(c, 'z', tz, .5, dt); spring(c, 'reach', reach, .8, dt); }
     const up = rise, D = c.reach / (Math.tan(C.fov * Math.PI / 360) * wide), eye = v1.set(c.x * .93, Math.sin(up) * D, c.z + Math.cos(up) * D).clone(), aim = new THREE.Vector3(c.x, tall ? .2 : 1.1, c.z - (tall ? .5 : 1.2));
     this.stadium.showNear(false); this.shot(eye, aim, C.fov, dt, 30);
@@ -411,7 +419,7 @@ export class Match3D {
     const c = this.cine = {kind: 'goal', team, side, scorer, t: 0, name: scorer.name, number: scorer.number, minute: s.clock, runs: new Map(), ball: {x: this.ball.x, y: this.ball.y, z: this.ball.z, vx: clamp(s.ball.vx * M || this.prev.vx * M, -30, 30) * .4, vy: 1, vz: clamp((s.ball.vy || this.prev.vy) * M, -14, 14) * .3}, dance: ['kneeSlide', 'jumpTurn', 'fistPump', 'airplane'][Math.floor(Math.random() * 4)], replayFrom: 0};
     if (!c.ball.vx) c.ball.vx = side * 7;
     // The scorer runs to the corner nearest to him, in front of the camera side when central.
-    const zs = Math.abs(scorer.z) > 5 ? Math.sign(scorer.z) : 1, spot = [side * 34, zs * 17]; c.runs.set(scorer, {x: spot[0], z: spot[1], v: 7.2});
+    const zs = Math.abs(scorer.z) > 5 ? Math.sign(scorer.z) : 1, spot = [side * (HALF.x - 9), zs * (HALF.z - 8)]; c.runs.set(scorer, {x: spot[0], z: spot[1], v: 7.2});
     const mates = [...this.actors.values()].filter(a => a.team === team && a !== scorer && a.role !== 'gk').sort((a, b) => Math.hypot(a.x - scorer.x, a.z - scorer.z) - Math.hypot(b.x - scorer.x, b.z - scorer.z));
     mates.slice(0, 5).forEach((a, i) => { const an = (i - 2) * .75 + Math.PI * (side > 0 ? 1 : 0); c.runs.set(a, {x: spot[0] + Math.cos(an) * 2.1 * this.S - side * 1.2, z: spot[1] - zs * (1.1 + (i % 2) * .7) * this.S, v: 6.7}); });
   }
@@ -433,7 +441,7 @@ export class Match3D {
           } else { inp.poses.armsUp = go ? .9 : 1; if (!go) inp.yaw = Math.atan2(sc.x - a.x, sc.z - a.z); }
         } else if (lost) { inp.poses[a.role === 'gk' || a.seed < .4 ? 'headHands' : 'hips'] = 1; }
         else if (a !== this.referee) { inp.poses.armsUp = 1; const d = Math.hypot(sc.x - a.x, sc.z - a.z), v = 3.2 * S; if (a.role !== 'gk' && d > 9) { x += (sc.x - a.x) / d * v * dt; z += (sc.z - a.z) / d * v * dt; } inp.yaw = Math.atan2(sc.x - a.x, sc.z - a.z); }
-        a.step(dt, S, clamp(x, -47, 47), clamp(z, -28, 28), inp);
+        a.step(dt, S, clamp(x, -HALF.x - 4, HALF.x + 4), clamp(z, -HALF.z - 3, HALF.z + 3), inp);
       }
       const b = c.ball, R = .2 * S / 1.45, back = HALF.x + GOAL.depth * .72; b.vy -= 9.8 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.y < R) { b.y = R; b.vy = Math.abs(b.vy) * .45; b.vx *= .94; b.vz *= .94; } if (Math.abs(b.x) > back) { b.x = Math.sign(b.x) * back; b.vx *= -.08; b.vz *= .4; } b.vx *= Math.exp(-dt * 1.1); b.vz = Math.abs(b.z) > GOAL.half - .4 ? -b.vz * .3 : b.vz * Math.exp(-dt * 1.1);
       this.moveBall(dt, b.x, b.y, b.z, R); if (c.t < .75) this.record(dt);
@@ -450,14 +458,14 @@ export class Match3D {
     const near = r.size - 24, slow = c.angle ? .5 : .62; c.f += dt / STEP * slow; const b = this.playback(c.f); this.ball.x = b.x; this.ball.y = b.y; this.ball.z = b.z;
     const hit = Math.abs(b.x) > HALF.x + 1.2; if (hit && !c.struck) { c.struck = true; this.stadium.goals[c.side].strike(clamp(b.y, .4, 2.6), clamp(b.z, -5.8, 5.8), 1.1); }
     if (c.angle === 0) this.shot(new THREE.Vector3(c.side * (HALF.x + 8.5), 5.4, clamp(b.z * .3, -4, 4) + 5.5), new THREE.Vector3(b.x * .92, .8, b.z), 33, dt, 5);
-    else this.shot(new THREE.Vector3(b.x * .9 - c.side * 6, 2.4, clamp(b.z + 13, 4, 29)), new THREE.Vector3(b.x + c.side * 2.2, 1.5, b.z), 30, dt, 5);
+    else this.shot(new THREE.Vector3(b.x * .9 - c.side * 6, 2.4, clamp(b.z + 13, 4, HALF.z + 4)), new THREE.Vector3(b.x + c.side * 2.2, 1.5, b.z), 30, dt, 5);
     if (c.f >= r.size - 1) { if (c.angle === 0) { c.angle = 1; c.f = Math.max(0, near - 44); c.struck = false; this.camSnap = true; this.fade = .8; } else this.endCine(); }
   }
   runIntro(dt, c, S) {
     const fly = 2.6, pan = 5.4;
     for (const [a, [x, z]] of c.spots) { a.hidden = false; const wave = c.t > fly + .2 && a.seed > .82; a.step(dt, S, x, z, {free: true, yaw: 0, crouch: 0, poses: wave ? {armsUp: .0} : {}, ball: {x: this.eye.x, y: this.eye.y, z: this.eye.z}}); }
     this.moveBall(dt, 0, .2, 0, .2 * S / 1.45);
-    if (c.t < fly) { const k = ease(c.t / fly); this.stadium.showNear(true); this.shot(new THREE.Vector3(lerp(-52, -16, k), lerp(27, 5, k), lerp(-20, 17, k)), new THREE.Vector3(lerp(8, -3, k), lerp(5, 1.8, k), lerp(2, 1.5, k)), 44, dt, 30); return; }
+    if (c.t < fly) { const k = ease(c.t / fly); this.stadium.showNear(true); this.shot(new THREE.Vector3(lerp(-HALF.x - 9, -16, k), lerp(27, 5, k), lerp(-20, 17, k)), new THREE.Vector3(lerp(8, -3, k), lerp(5, 1.8, k), lerp(2, 1.5, k)), 44, dt, 30); return; }
     if (!c.cut) { c.cut = true; this.camSnap = true; this.fade = .6; }
     const k = (c.t - fly) / pan, tall = this.w < this.h * 1.2, x = lerp(-c.span + .6, c.span - .6, clamp(k, 0, 1)); this.stadium.showNear(true);
     this.shot(new THREE.Vector3(x + .5, 1.52 * S, 1.5 + (tall ? 3.5 : 2.7) * S), new THREE.Vector3(x, 1.38 * S, 1.5), tall ? 36 : 30, dt, 9);
@@ -469,7 +477,7 @@ export class Match3D {
     const P = s.penalty, S = this.S, sc = P?.scene; if (!P || !sc) return;
     const shootTeam = P.stage === 'shoot' ? 'blue' : 'red', keepTeam = other(shootTeam), round = P.stage === 'shoot' ? P.blueKicks || 0 : P.redKicks || 0;
     const takers = s.players.filter(p => p.team === shootTeam && p.role !== 'gk').sort((a, b) => (b.roster?.shot || 0) - (a.roster?.shot || 0)), shooter = this.actor(takers[round % Math.max(1, takers.length)]), keeper = this.actor(s.players.find(p => p.team === keepTeam && p.role === 'gk') || s.players.find(p => p.team === keepTeam));
-    if (!shooter || !keeper) return; const spotX = 33.5, line = HALF.x - .15, R = .2 * S / 1.45, id = P.stage + round, F = this.pen || (this.pen = {}); if (F.id !== id) { F.id = id; F.t = 0; F.shot = null; this.camSnap = true; this.fade = 1; shooter.place(spotX - 1.9 * S, .55 * S, Math.PI / 2); keeper.place(line, 0, -Math.PI / 2); keeper.anim.action = shooter.anim.action = null; F.ball = null; }
+    if (!shooter || !keeper) return; const spotX = HALF.spot, line = HALF.x - .15, R = .2 * S / 1.45, id = P.stage + round, F = this.pen || (this.pen = {}); if (F.id !== id) { F.id = id; F.t = 0; F.shot = null; this.camSnap = true; this.fade = 1; shooter.place(spotX - 1.9 * S, .55 * S, Math.PI / 2); keeper.place(line, 0, -Math.PI / 2); keeper.anim.action = shooter.anim.action = null; F.ball = null; }
     F.t += dt; if (sc.phase === 'anim' && F.shot !== sc) { F.shot = sc; F.st = 0; F.moved = false; const d = sc.keeperDive; shooter.play('shoot', {at: actionInfo('shoot').contact - .10}); if (d === 'center') keeper.play('block'); else keeper.play('dive', {mirror: d === 'right', at: .02}); }
     for (const a of this.actors.values()) { a.hidden = a !== shooter && a !== keeper; if (a.hidden) a.fresh = true; }
     const at = this.ball, dirs = {left: -1, center: 0, right: 1}, anim = !!F.shot && F.shot === sc; if (anim) F.st += dt;
@@ -503,7 +511,7 @@ export class Match3D {
       const sp = s.setPiece, sel = this.actor(s.selected), put = (m, a, k = 1) => { m.visible = true; m.position.x = a.group.position.x; m.position.z = a.group.position.z; m.scale.setScalar(S / 1.45 * k); };
       if (sel) put(this.selectRing, sel); const press = this.actor(s.supportPresser); if (press) put(this.pressRing, press);
       const target = this.actor(sp?.team === 'blue' ? sp.previewTarget || sp.target || sp.defaultTarget : s.ball.held && s.ball.owner?.team === 'blue' ? s.keeperPassTarget : null); if (target) { put(this.targetRing, target, 1 + Math.sin(this.last * .006) * .08); this.tag(target, target.name, '#ffd400', '#11151b', u); }
-      if (s.offsideLine?.time > 0) { this.offside.visible = true; this.offside.position.x = toX(s.offsideLine.x); this.offside.material.opacity = clamp(s.offsideLine.time / 1.65, 0, 1); const p = this.project(this.offside.position.x, 0, -20); if (p) { this.block(p.x - 36, p.y - 34, 72, 24, '#ffd400'); this.text('Ofsayt', p.x, p.y - 21, 15, '#11151b', 'center', 800); } }
+      if (s.offsideLine?.time > 0) { this.offside.visible = true; this.offside.position.x = toX(s.offsideLine.x); this.offside.material.opacity = clamp(s.offsideLine.time / 1.65, 0, 1); const p = this.project(this.offside.position.x, 0, 5 - HALF.z); if (p) { this.block(p.x - 36, p.y - 34, 72, 24, '#ffd400'); this.text('Ofsayt', p.x, p.y - 21, 15, '#11151b', 'center', 800); } }
       const rival = this.actor(s.ball.owner); if (rival && rival !== sel && rival !== target) this.tag(rival, rival.name, this.kitOf(rival).main, this.labels[rival.team + (rival.role === 'gk' ? 'Gk' : '')], u * .95);
       // Hollow triangle: the man the switch button would give.
       const next = this.actor(s.nextSwitch), np = next && next !== sel && this.head(next, next === rival ? .8 : .22); if (np) { const k = 7 * u; g.beginPath(); g.moveTo(np.x, np.y); g.lineTo(np.x - k, np.y - k * 1.25); g.lineTo(np.x + k, np.y - k * 1.25); g.closePath(); g.lineJoin = 'miter'; g.strokeStyle = '#11151b'; g.lineWidth = 4.5 * u; g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 2.2 * u; g.stroke(); }
@@ -527,8 +535,12 @@ export class Match3D {
     const c = s.charge; if (c) { const W = 104 * u, X = f.x - W / 2, Y = by + 8; this.block(X, Y, W, 20, '#11151b'); const shot = c.kind === 'shoot', hot = c.power > (shot ? .86 : .92); if (shot) this.block(X + W * .55, Y, W * .31, 20, '#2e8b45'); this.block(X, Y, W * clamp(c.power, 0, 1), 20, hot ? '#e0392f' : '#ffffff'); if (shot) this.block(X + W * .86, Y, 2, 20, '#e0392f'); this.text({pass: 'Pas', through: 'Ara pas', cross: 'Orta', shoot: 'Şut'}[c.kind] || '', X + 7, Y + 11, 12, c.power > .45 && !hot ? '#11151b' : '#fff', 'left'); }
   }
   radar(s, u) {
-    const g = this.g, R = s.radar; if (!R) return; const w = R.w, h = w * .58, x = R.x === 'center' ? (this.w - w) / 2 : R.x < 0 ? this.w - w + R.x : R.x, y = R.y < 0 ? this.h - h + R.y : R.y, px = v => x + (v + HALF.x) / (2 * HALF.x) * w, py = v => y + (v + HALF.z) / (2 * HALF.z) * h;
-    this.block(x, y, w, h, 'rgba(17,21,27,.55)'); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.25; g.strokeRect(x, y, w, h); g.beginPath(); g.moveTo(x + w / 2, y); g.lineTo(x + w / 2, y + h); g.moveTo(x + w / 2 + h * .15, y + h / 2); g.arc(x + w / 2, y + h / 2, h * .15, 0, TAU); g.stroke(); g.strokeRect(x, y + h * .26, w * .16, h * .48); g.strokeRect(x + w * .84, y + h * .26, w * .16, h * .48);
+    const g = this.g, R = s.radar; if (!R) return; const w = R.w, h = w * .58, y = R.y < 0 ? this.h - h + R.y : R.y, P = s.pitch, seen = this.project(this.ball.x, this.ball.y, this.ball.z);
+    const at = swap => R.x === 'center' ? (this.w - w) / 2 : R.x < 0 !== swap ? this.w - w - Math.abs(R.x) : Math.abs(R.x);
+    // The map steps aside for a ball that comes under it, as at a corner on the near side.
+    let x = at(!!this.aside); if (seen && seen.x > x - 36 && seen.x < x + w + 36 && seen.y > y - 28) { this.aside = !this.aside; x = at(this.aside); }
+    const px = v => x + (v + HALF.x) / (2 * HALF.x) * w, py = v => y + (v + HALF.z) / (2 * HALF.z) * h;
+    this.block(x, y, w, h, 'rgba(17,21,27,.55)'); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.25; g.strokeRect(x, y, w, h); g.beginPath(); g.moveTo(x + w / 2, y); g.lineTo(x + w / 2, y + h); const ring = P.circle * M / P.w * w, deep = P.box.d * M / P.w * w, half = P.box.h * M / P.h * h; g.moveTo(x + w / 2 + ring, y + h / 2); g.arc(x + w / 2, y + h / 2, ring, 0, TAU); g.stroke(); for (const e of [x, x + w - deep]) g.strokeRect(e, y + h / 2 - half, deep, half * 2);
     for (const a of this.actors.values()) { if (a === this.referee) continue; const me = a.p === s.selected, r = me ? 4.4 : 3.2; g.beginPath(); g.arc(px(a.x), py(a.z), r, 0, TAU); g.fillStyle = this.kits[a.team].main; g.fill(); g.strokeStyle = me ? '#fff' : this.kits[a.team].trim; g.lineWidth = me ? 2 : 1; g.stroke(); }
     g.fillStyle = '#ffd400'; const b = px(clamp(this.ball.x, -HALF.x, HALF.x)), c = py(clamp(this.ball.z, -HALF.z, HALF.z)); g.beginPath(); g.arc(b, c, 2.4, 0, TAU); g.fill(); g.strokeStyle = '#11151b'; g.lineWidth = 1; g.stroke();
   }

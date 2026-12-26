@@ -2,8 +2,18 @@
 import * as THREE from 'three';
 
 export const M = .1, ZS = .085; // metres per engine unit, on the ground and upwards
-export const toX = x => (x - 500) * M, toZ = y => (y - 310) * M;
-export const HALF = {x: 43, z: 25}, GOAL = {half: 6.5, height: 3.42, depth: 3.4};
+export const toX = x => (x - MID.x) * M, toZ = y => (y - MID.y) * M;
+// Half the pitch and what is painted on it, in metres. The engine picks the
+// size (more players, larger pitch); usePitch() makes it the current one.
+const MID = {x: 500, y: 310}; let AREA = {box: {d: 14.2, h: 12.2}, six: {d: 5.8, h: 6.8}, spot: 9.5, circle: 7.4};
+export const HALF = {x: 43, z: 25, spot: 33.5};
+export function usePitch(p) {
+  HALF.x = p.w / 2; HALF.z = p.h / 2; HALF.spot = HALF.x - p.spot * M; MID.x = p.W / 2; MID.y = p.H / 2;
+  AREA = {box: {d: p.box.d * M, h: p.box.h * M}, six: {d: p.six.d * M, h: p.six.h * M}, spot: p.spot * M, circle: p.circle * M};
+}
+// How much further out than on the small pitch everything around it stands.
+const wider = () => HALF.x - 43, deeper = () => HALF.z - 25;
+export const GOAL = {half: 6.5, height: 3.42, depth: 3.4};
 const HASH = `
 float sh1(float n){return fract(sin(n*127.1)*43758.5453);}
 float sh2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -27,44 +37,45 @@ function grassTexture() {
 }
 function pitch() {
   const m = new THREE.MeshStandardMaterial({color: '#fff', roughness: 1, metalness: 0});
-  const u = m.userData.uniforms = {uGrass: {value: 1}, uBlades: {value: grassTexture()}};
+  const u = m.userData.uniforms = {uGrass: {value: 1}, uBlades: {value: grassTexture()}, uHalf: {value: new THREE.Vector2(HALF.x, HALF.z)}, uBox: {value: new THREE.Vector4(AREA.box.d / 2, AREA.box.h, AREA.six.d / 2, AREA.six.h)}, uSpot: {value: new THREE.Vector2(AREA.spot, AREA.circle)},
+    uMow: {value: new THREE.Vector2(2 * HALF.x / (Math.round(HALF.x / 9.5) * 2 - 1), 2 * HALF.z / (Math.round(HALF.z / 8.3) * 2))}};
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=(modelMatrix*vec4(position,1.)).xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;uniform float uGrass;uniform sampler2D uBlades;' + HASH + `
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;uniform float uGrass;uniform sampler2D uBlades;uniform vec2 uHalf,uSpot,uMow;uniform vec4 uBox;' + HASH + `
       float ln(float d,float w,float a){return 1.-smoothstep(w-a,w+a,abs(d));}
       float box(vec2 p,vec2 c,vec2 h,float w,float a){vec2 q=abs(p-c)-h;return 1.-smoothstep(w-a,w+a,abs(max(q.x,q.y)+0.*length(max(q,0.))));}`)
       .replace('#include <map_fragment>', `
         vec2 p=vP;float dist=length(vViewPosition);
         float a=max(fwidth(p.x),fwidth(p.y))*.75+.006,w=.064;
-        bool inside=abs(p.x)<43.8&&abs(p.y)<25.8;
+        bool inside=abs(p.x)<uHalf.x+.8&&abs(p.y)<uHalf.y+.8;
         // Mown stripes are the same grass bent towards or away from the viewer.
         vec2 look=normalize(cameraPosition.xz-p+vec2(.001));
-        float band=smoothstep(-.05,.05,sin((p.x+43.)/9.5555*3.14159))*2.-1.,row_=smoothstep(-.05,.05,sin((p.y+25.)/8.3333*3.14159))*2.-1.;
+        float band=smoothstep(-.05,.05,sin((p.x+uHalf.x)/uMow.x*3.14159))*2.-1.,row_=smoothstep(-.05,.05,sin((p.y+uHalf.y)/uMow.y*3.14159))*2.-1.;
         float bent=inside?.5+.5*(band*look.y*.80+row_*look.x*.45+band*.12):.42;
         float n=sn2(p*.42)*.5+sn2(p*1.9)*.3+sn2(p*vec2(7.,6.))*.2;
         float fine=texture2D(uBlades,p*.46).r,mid=texture2D(uBlades,p.yx*.117+.31).r,blades=(fine-.5)*1.5+(mid-.5)*1.1;
         vec3 g=mix(vec3(.046,.118,.026),vec3(.092,.196,.043),bent);
         g*=(.84+.30*n)*(1.+blades);g*=mix(vec3(1.),vec3(1.12,1.,.82),smoothstep(.45,.8,sn2(p*.19+4.)));
         // Worn turf: goal mouths, centre spot, the assistants' line.
-        vec2 gm=vec2(abs(p.x)-41.2,p.y);float worn=.75*exp(-dot(gm*vec2(.55,.24),gm*vec2(.55,.24)))+.32*exp(-dot(p,p)*.12)+.30*exp(-pow((abs(p.y)-26.3)*1.7,2.));
-        worn+=.22*exp(-dot((abs(p)-vec2(33.5,0.))*.8,(abs(p)-vec2(33.5,0.))*.8));g=mix(g,vec3(.150,.128,.062)*(.8+.5*mid),clamp(worn*smoothstep(.25,.72,n+.35*(mid-.4)),0.,.75));
+        vec2 gm=vec2(abs(p.x)-uHalf.x+1.8,p.y);float worn=.75*exp(-dot(gm*vec2(.55,.24),gm*vec2(.55,.24)))+.32*exp(-dot(p,p)*.12)+.30*exp(-pow((abs(p.y)-uHalf.y-1.3)*1.7,2.));
+        worn+=.22*exp(-dot((abs(p)-vec2(uHalf.x-uSpot.x,0.))*.8,(abs(p)-vec2(uHalf.x-uSpot.x,0.))*.8));g=mix(g,vec3(.150,.128,.062)*(.8+.5*mid),clamp(worn*smoothstep(.25,.72,n+.35*(mid-.4)),0.,.75));
         float l=0.;vec2 q=vec2(abs(p.x),p.y);
-        l=max(l,box(p,vec2(0.),vec2(43.,25.),w,a));
-        l=max(l,ln(p.x,w,a)*step(abs(p.y),25.));
-        l=max(l,ln(length(p)-7.4,w,a));
+        l=max(l,box(p,vec2(0.),uHalf,w,a));
+        l=max(l,ln(p.x,w,a)*step(abs(p.y),uHalf.y));
+        l=max(l,ln(length(p)-uSpot.y,w,a));
         l=max(l,1.-smoothstep(.2-a,.2+a,length(p)));
-        l=max(l,box(q,vec2(43.-7.1,0.),vec2(7.1,12.2),w,a)*step(q.x,43.05));
-        l=max(l,box(q,vec2(43.-2.9,0.),vec2(2.9,6.8),w,a)*step(q.x,43.05));
-        l=max(l,1.-smoothstep(.18-a,.18+a,length(q-vec2(33.5,0.))));
-        l=max(l,ln(length(q-vec2(33.5,0.))-7.4,w,a)*step(q.x,28.8));
-        l=max(l,ln(length(vec2(q.x,abs(q.y))-vec2(43.,25.))-1.1,w,a)*step(q.x,43.)*step(abs(q.y),25.));
+        l=max(l,box(q,vec2(uHalf.x-uBox.x,0.),uBox.xy,w,a)*step(q.x,uHalf.x+.05));
+        l=max(l,box(q,vec2(uHalf.x-uBox.z,0.),uBox.zw,w,a)*step(q.x,uHalf.x+.05));
+        l=max(l,1.-smoothstep(.18-a,.18+a,length(q-vec2(uHalf.x-uSpot.x,0.))));
+        l=max(l,ln(length(q-vec2(uHalf.x-uSpot.x,0.))-uSpot.y,w,a)*step(q.x,uHalf.x-uBox.x*2.));
+        l=max(l,ln(length(vec2(q.x,abs(q.y))-uHalf)-1.1,w,a)*step(q.x,uHalf.x)*step(abs(q.y),uHalf.y));
         g=mix(g,vec3(.80,.83,.79)*(.80+.34*fine),clamp(l,0.,1.)*(.80+.17*smoothstep(.3,.5,fine+.12)));
         // Hard apron beyond the grass.
-        float out_=max(abs(p.x)-51.,abs(p.y)-30.5);g=mix(g,vec3(.050,.052,.056)*(.8+.3*n),smoothstep(-.05,.05,out_));
+        float out_=max(abs(p.x)-uHalf.x-8.,abs(p.y)-uHalf.y-5.5);g=mix(g,vec3(.050,.052,.056)*(.8+.3*n),smoothstep(-.05,.05,out_));
         diffuseColor.rgb=g*uGrass;`);
   };
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(190, 150).rotateX(-Math.PI / 2), m);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(190 + wider() * 2, 150 + deeper() * 2).rotateX(-Math.PI / 2), m);
   mesh.receiveShadow = true; return mesh;
 }
 
@@ -110,13 +121,13 @@ class Goal {
 // sits until something happens. Rows are strips; the shader seats the people.
 const SEAT = .8, CELL = [1.45, 1.93], ROW = 2.55;
 function crowd(uniforms) {
-  const pos = [], uv = [], row = [], side = [], idx = []; let r = 0;
+  const pos = [], uv = [], row = [], side = [], idx = [], ox = wider(), oz = deeper(); let r = 0;
   const strip = (ax, az, bx, bz, y, len, s) => {
     const k = pos.length / 3; pos.push(ax, y, az, bx, y, bz, bx, y + ROW, bz, ax, y + ROW, az); uv.push(0, 0, len, 0, len, ROW, 0, ROW); row.push(r, r, r, r); side.push(s, s, s, s); idx.push(k, k + 1, k + 2, k, k + 2, k + 3); r++;
   };
   const stand = (kind, rows, z0, y0, dz, dy) => {
     for (let i = 0; i < rows; i++) {
-      const z = z0 + i * dz, y = y0 + i * dy, x = 47 + i * .3, w = 26 + i * .3;
+      const z = z0 + i * dz + (kind === 'far' || kind === 'near' ? oz : ox), y = y0 + i * dy, x = 47 + ox + i * .3, w = 26 + oz + i * .3;
       if (kind === 'far') strip(-x, -z, x, -z, y, 2 * x, 0); else if (kind === 'near') strip(x, z, -x, z, y, 2 * x, 0);
       else { const s = kind === 'left' ? -1 : 1; strip(s * z, s < 0 ? w : -w, s * z, s < 0 ? -w : w, y, 2 * w, s); }
     }
@@ -125,7 +136,7 @@ function crowd(uniforms) {
       attribute float row,side;varying vec2 vU;varying float vRow,vSide,vX,vFog;
       void main(){vU=uv;vRow=row;vSide=side;vX=position.x;vec4 mv=modelViewMatrix*vec4(position,1.);vFog=-mv.z;gl_Position=projectionMatrix*mv;}`,
     fragmentShader: `
-      varying vec2 vU;varying float vRow,vSide,vX,vFog;uniform float uTime,uBlue,uRed,uLight,uReady,uMist;uniform vec3 uC[4],uHaze;uniform sampler2D uPeople;` + HASH + `
+      varying vec2 vU;varying float vRow,vSide,vX,vFog;uniform float uTime,uBlue,uRed,uLight,uReady,uMist,uAway;uniform vec3 uC[4],uHaze;uniform sampler2D uPeople;` + HASH + `
       const float SEAT=${SEAT.toFixed(2)};
       vec3 cloth(float t,float h,float away){
         vec3 m=mix(uC[0],uC[2],away),k=mix(uC[1],uC[3],away);
@@ -134,7 +145,7 @@ function crowd(uniforms) {
       // One seat: colour and coverage of whoever sits or stands there.
       vec4 person(float cell,float row,vec2 at,vec2 dx,vec2 dy){
         float h=sh2(vec2(cell,row)),h2=sh2(vec2(cell+31.,row*1.7)),h3=sh2(vec2(row+5.,cell*.7));if(h>.955||vSide>1.5&&h>.8)return vec4(0.);
-        float away=vSide>.5||(vSide<.5&&vX>27.+(h3-.5)*8.)?1.:0.;if(vSide>1.5)away=0.;
+        float away=vSide>.5||(vSide<.5&&vX>uAway+(h3-.5)*8.)?1.:0.;if(vSide>1.5)away=0.;
         float mood=vSide>1.5?0.:mix(uBlue,uRed,away),up=smoothstep(.0,.16,mood-.16-.42*h2),beat=uTime*(4.6+h*2.4)+h2*6.283;
         float party=step(.5,up)*step(.35,fract(h3*7.3+floor(uTime*.33+h*3.)*.37)),pose=up<.5?(h3<.10+mood*.3?1.:0.):party>.5?2.:1.;
         float y=at.y-.52*up-party*.16*abs(sin(beat))-.012*sin(uTime*1.4+h*20.),x=(at.x-(h-.5)*.13)/${CELL[0]}+(pose>1.5?.03*sin(beat*.5):0.);
@@ -173,7 +184,7 @@ function crowd(uniforms) {
   stand('far', 15, 33.5, 1.45, 1.05, .66); stand('far', 15, 50.5, 14.05, 1.0, .82); make();
   stand('left', 15, 54.5, 1.45, 1.05, .66); stand('left', 13, 71.5, 14.05, 1.0, .82); make(); stand('right', 15, 54.5, 1.45, 1.05, .66); stand('right', 13, 71.5, 14.05, 1.0, .82); make();
   // Photographers behind the goal lines and the substitutes' benches.
-  for (const x of [-1, 1]) for (const z of [-1, 1]) strip(x * 48.4, z * (x < 0 ? 15 : 9.4), x * 48.4, z * (x < 0 ? 9.4 : 15), -.35, 5.6, 2); for (const x of [-10, 10]) strip(x - 4.6, -31.3, x + 4.6, -31.3, .1, 9.2, 2); make();
+  for (const x of [-1, 1]) for (const z of [-1, 1]) strip(x * (48.4 + ox), z * (x < 0 ? 15 : 9.4), x * (48.4 + ox), z * (x < 0 ? 9.4 : 15), -.35, 5.6, 2); for (const x of [-10, 10]) strip(x - 4.6, -31.3 - oz, x + 4.6, -31.3 - oz, .1, 9.2, 2); make();
   stand('near', 15, 33.5, 1.45, 1.05, .66); stand('near', 15, 50.5, 14.05, 1.0, .82); group.near = make(); group.near.visible = false;
   return group;
 }
@@ -191,6 +202,7 @@ function screen() {
 }
 
 function structure(ribbon, cloth, big) {
+  const ox = wider(), oz = deeper();
   const g = new THREE.Group(), near = new THREE.Group(), concrete = new THREE.MeshStandardMaterial({color: '#3b4046', roughness: .95}), dark = new THREE.MeshStandardMaterial({color: '#14171b', roughness: .8, side: THREE.DoubleSide}), roofMat = new THREE.MeshStandardMaterial({color: '#5b6167', roughness: .6, metalness: .2, side: THREE.DoubleSide});
   const slab = (len, w, h, x, y, z, ry, mat, to = g) => { const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, w), mat); m.position.set(x, y, z); m.rotation.y = ry || 0; to.add(m); return m; };
   const slope = (len, z0, y0, z1, y1, place, to) => { // backing plane just below the rows
@@ -199,12 +211,12 @@ function structure(ribbon, cloth, big) {
   };
   const truss = roofMat.clone(); truss.color.set('#8b9197'); const lamps = [], rail = new THREE.MeshStandardMaterial({color: '#9aa1a8', roughness: .4, metalness: .5}), glass = new THREE.MeshStandardMaterial({color: '#bcd0da', roughness: .15, transparent: true, opacity: .30, side: THREE.DoubleSide, depthWrite: false});
   for (const x of [-10, 10]) { // dugouts on the far touchline
-    const roof = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 9.6, 16, 1, true, Math.PI * .5, Math.PI * .62).rotateZ(Math.PI / 2), glass); roof.position.set(x, .6, -31.2); roof.rotation.x = -1.1; g.add(roof);
-    for (const e of [-4.8, 4.8]) slab(.08, 2, 2.3, x + e, 1.15, -31.7, 0, glass); slab(9.6, .5, .5, x, .3, -31.9, 0, dark); slab(9.7, .1, .1, x, 2.65, -31.0, 0, rail);
+    const roof = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 9.6, 16, 1, true, Math.PI * .5, Math.PI * .62).rotateZ(Math.PI / 2), glass); roof.position.set(x, .6, -31.2 - oz); roof.rotation.x = -1.1; g.add(roof);
+    for (const e of [-4.8, 4.8]) slab(.08, 2, 2.3, x + e, 1.15, -31.7 - oz, 0, glass); slab(9.6, .5, .5, x, .3, -31.9 - oz, 0, dark); slab(9.7, .1, .1, x, 2.65, -31 - oz, 0, rail);
   }
-  const tunnel = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.75), new THREE.MeshBasicMaterial({color: '#050608'})); tunnel.position.set(0, .87, -32.6); g.add(tunnel); slab(5, .16, .5, 0, 1.8, -32.4, 0, concrete); for (const x of [-2.4, 2.4]) slab(.2, 1.75, .5, x, .87, -32.4, 0, concrete);
-  for (const [kind, len, off, to] of [['far', 56, 0, g], ['near', 56, 0, near], ['left', 34, 21, g], ['right', 34, 21, g]]) {
-    const place = (x, y, z) => kind === 'far' ? [x, y, -z] : kind === 'near' ? [x, y, z] : [kind === 'left' ? -z - off : z + off, y, x], ry = off ? Math.PI / 2 : 0;
+  const tunnel = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.75), new THREE.MeshBasicMaterial({color: '#050608'})); tunnel.position.set(0, .87, -32.6 - oz); g.add(tunnel); slab(5, .16, .5, 0, 1.8, -32.4 - oz, 0, concrete); for (const x of [-2.4, 2.4]) slab(.2, 1.75, .5, x, .87, -32.4 - oz, 0, concrete);
+  for (const [kind, len, off, to] of [['far', 56 + ox, oz, g], ['near', 56 + ox, oz, near], ['left', 34 + oz, 21 + ox, g], ['right', 34 + oz, 21 + ox, g]]) {
+    const end = kind === 'left' || kind === 'right', place = (x, y, z) => kind === 'far' ? [x, y, -z - off] : kind === 'near' ? [x, y, z + off] : [kind === 'left' ? -z - off : z + off, y, x], ry = end ? Math.PI / 2 : 0;
     const box = (l, w, h, x, y, z, mat) => { const p = place(x, y, z); return slab(l, w, h, p[0], p[1], p[2], ry, mat, to); };
     slope(len, 33.2, .9, 49.2, 11.2, place, to); slope(len, 50.2, 13.6, 66, 26.4, place, to);
     box(len * 2, .4, 1.7, 0, .85, 32.9, concrete);           // front wall
@@ -214,7 +226,7 @@ function structure(ribbon, cloth, big) {
     face(len * 2, 1.25, 12.75, 49.62, ribbon, 44);           // LED ribbon between the tiers
     face(len * 2, 1.35, .92, 32.68, cloth, 48);              // supporters' banners on the front wall
     for (let x = -len; x <= len; x += 2.4) box(.05, .05, .8, x, 2.05, 32.8, rail); box(len * 2, .06, .06, 0, 2.45, 32.8, rail); box(len * 2, .06, .06, 0, 14.4, 49.8, rail);
-    const roof = box(len * 2 + 8, 25, .5, 0, 32.4, 55.5, roofMat); if (kind === 'far') roof.rotation.x = .06; if (kind === 'near') roof.rotation.x = -.06; if (off) roof.rotation.z = kind === 'left' ? -.06 : .06;
+    const roof = box(len * 2 + 8, 25, .5, 0, 32.4, 55.5, roofMat); if (kind === 'far') roof.rotation.x = .06; if (kind === 'near') roof.rotation.x = -.06; if (end) roof.rotation.z = kind === 'left' ? -.06 : .06;
     box(len * 2 + 8, .5, 1.6, 0, 31.6, 43.2, roofMat);
     for (let x = -len + 4; x <= len; x += 8.5) box(.3, 23, 1.1, x, 31.3, 55, truss); for (const z of [48, 55, 62]) box(len * 2 + 6, .3, .3, 0, 31, z, truss); // girders under the roof
     for (let x = -len + 6; x <= len - 6; x += 8.2) lamps.push([...place(x, 30.7, 42.8), ry, kind]);
@@ -223,7 +235,7 @@ function structure(ribbon, cloth, big) {
   // Closed corners: panelled walls, a stair window and the screens.
   const panel = new THREE.MeshStandardMaterial({color: '#4a5056', roughness: .9}), stairs = new THREE.MeshBasicMaterial({color: '#c9b68c'});
   for (const x of [-1, 1]) for (const z of [-1, 1]) {
-    const to = z > 0 ? near : g, spin = new THREE.Group(); spin.position.set(x * 67.5, 0, z * 45.5); spin.lookAt(0, 0, 0); to.add(spin);
+    const to = z > 0 ? near : g, spin = new THREE.Group(); spin.position.set(x * (67.5 + ox), 0, z * (45.5 + oz)); spin.lookAt(x * ox, 0, z * oz); to.add(spin);
     const put = (l, w, h, px, py, pz, mat) => slab(l, w, h, px, py, pz, 0, mat, spin); put(34, 1, 27, 0, 13.5, 0, panel); put(34, 1.6, .8, 0, 27.3, .2, roofMat);
     for (let k = -16; k <= 16; k += 4) put(.22, .3, 27, k, 13.5, .6, dark); for (const y of [5, 9.5, 14]) put(5.5, .1, .5, z < 0 ? -11 : 0, y, .56, stairs);
     if (z < 0) { put(16, .6, 8.4, 0, 20, .9, dark); const m = new THREE.Mesh(new THREE.PlaneGeometry(15.2, 7.6), big); m.position.set(0, 20, 1.25); spin.add(m); }
@@ -237,14 +249,13 @@ function glow() {
 }
 function boards() {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 64; const texture = new THREE.CanvasTexture(c); texture.wrapS = THREE.RepeatWrapping; texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8;
-  const material = new THREE.MeshBasicMaterial({map: texture, toneMapped: false}), back = new THREE.MeshStandardMaterial({color: '#15191f'}), group = new THREE.Group();
+  const material = new THREE.MeshBasicMaterial({map: texture, toneMapped: false}), back = new THREE.MeshStandardMaterial({color: '#15191f'}), group = new THREE.Group(), ox = wider(), oz = deeper();
   const add = (len, x, z, ry) => {
     const h = 1.15, geo = new THREE.PlaneGeometry(len, h), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * len / 36);
     const m = new THREE.Mesh(geo, material); m.position.set(x, h / 2 + .05, z); m.rotation.y = ry; group.add(m);
     const b = new THREE.Mesh(new THREE.BoxGeometry(len, h + .1, .2), back); b.position.set(x - Math.sin(ry) * .12, h / 2, z - Math.cos(ry) * .12); b.rotation.y = ry; b.castShadow = true; group.add(b);
   };
-  add(90, 0, -29.2, 0); add(20, -49.4, 17.6, Math.PI / 2); add(20, -49.4, -17.6, Math.PI / 2); add(20, 49.4, 17.6, -Math.PI / 2); add(20, 49.4, -17.6, -Math.PI / 2);
-  add(12, -49.4, 0, Math.PI / 2); add(12, 49.4, 0, -Math.PI / 2);
+  add(90 + ox * 2, 0, -29.2 - oz, 0); for (const x of [-1, 1]) for (const z of [-1, 0, 1]) add(z ? 20 + oz : 12, x * (49.4 + ox), z * (17.6 + oz / 2), -x * Math.PI / 2);
   const write = (names, colors) => {
     const g = c.getContext('2d'), items = [['Mini Saha', '#11151b', '#ffffff'], [names[0], ...colors[0]], ['Mini Saha', '#ffffff', '#11151b'], [names[1], ...colors[1]]], w = 2048 / items.length;
     items.forEach(([t, bg, fg], i) => { g.fillStyle = bg; g.fillRect(i * w, 0, w, 64); g.fillStyle = fg; g.font = '800 48px Anybody,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, i * w + w / 2, 35, w - 40); });
@@ -287,9 +298,9 @@ function ballMesh() {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), m); mesh.castShadow = true; return mesh;
 }
 export class Stadium {
-  constructor(scene) {
-    this.scene = scene; this.time = 0;
-    this.crowdUniforms = {uTime: {value: 0}, uBlue: {value: .1}, uRed: {value: .1}, uLight: {value: .6}, uReady: {value: 0}, uPeople: {value: null}, uHaze: {value: new THREE.Color('#1a2333')}, uMist: {value: .5}, uC: {value: [0, 1, 2, 3].map(() => new THREE.Color('#fff'))}};
+  constructor(world) { // built for the current pitch, see usePitch()
+    this.world = world; const scene = this.root = new THREE.Group(); world.add(scene); this.time = 0;
+    this.crowdUniforms = {uTime: {value: 0}, uBlue: {value: .1}, uRed: {value: .1}, uLight: {value: .6}, uReady: {value: 0}, uPeople: {value: null}, uHaze: {value: new THREE.Color('#1a2333')}, uMist: {value: .5}, uAway: {value: 27 + wider()}, uC: {value: [0, 1, 2, 3].map(() => new THREE.Color('#fff'))}};
     this.ground = pitch(); scene.add(this.ground);
     const net = netTexture(); this.goals = {'-1': new Goal(-1, net), 1: new Goal(1, net)}; scene.add(this.goals[-1].group, this.goals[1].group);
     this.crowd = crowd(this.crowdUniforms); scene.add(this.crowd);
@@ -337,7 +348,7 @@ export class Stadium {
   showNear(on) { this.near.visible = this.crowd.near.visible = this.nearHalos.visible = this.nearLamps.visible = on; }
   setPeople(texture) { this.crowdUniforms.uPeople.value = texture; this.crowdUniforms.uReady.value = 1; }
   reflect(renderer, on) { // once per match and light
-    const key = on ? this.preset : null; if (this.mirror === key) return; this.mirror = key; this.env?.dispose(); this.env = on ? surroundings(renderer, this.preset) : null; this.scene.environment = this.env?.texture || null; this.scene.environmentIntensity = this.preset.env; this.hemi.intensity = this.preset.hemi[2] * (on ? 1 : 1.6);
+    const key = on ? this.preset : null; if (this.mirror === key) return; this.mirror = key; this.env?.dispose(); this.env = on ? surroundings(renderer, this.preset) : null; this.world.environment = this.env?.texture || null; this.world.environmentIntensity = this.preset.env; this.hemi.intensity = this.preset.hemi[2] * (on ? 1 : 1.6);
   }
   focus(x, z, reach) { // keep the shadow map on what the camera sees
     const s = this.sun, d = this.preset.sun[2], cam = s.shadow.camera, step = reach / 64;
