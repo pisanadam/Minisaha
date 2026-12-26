@@ -4,3 +4,7 @@ __pycache__/
 .env.*
 !.env.example
 node_modules/
+apps/windows/game/
+apps/*/dist/
+apps/android/build/
+*.jks

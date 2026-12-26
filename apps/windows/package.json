@@ -1,0 +1,40 @@
+{
+  "name": "mini-saha",
+  "productName": "Mini Saha",
+  "version": "1.0.0",
+  "description": "Mini Saha futbol oyunu",
+  "author": "Mini Saha",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "game": "node ../copy-game.mjs game",
+    "start": "npm run game && electron .",
+    "build": "npm run game && electron-builder --win portable --x64 --publish never"
+  },
+  "build": {
+    "appId": "com.minisaha.game",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "game/**"
+    ],
+    "electronLanguages": [
+      "tr",
+      "en-US"
+    ],
+    "win": {
+      "icon": "game/icons/icon-512.png",
+      "signAndEditExecutable": true
+    },
+    "portable": {
+      "artifactName": "Mini-Saha.exe",
+      "unpackDirName": "mini-saha"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

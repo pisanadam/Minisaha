@@ -16,12 +16,15 @@ for(const size of [5,11])for(const key of run(`matchSize=${size};formationKeys()
  if(size===11)assert(run('Math.max(...blue.map(p=>p.homeY))-Math.min(...blue.map(p=>p.homeY))>FIELD.h*.55'),key+' uses the width');
 }
 run('teamFormationKeys={}');
-// Real minutes on both, back and forth: nobody and nothing outside, both ends reached.
-for(const size of [11,5,11]){
+// Real minutes on both, back and forth: nobody and nothing outside. One short
+// match can stay at one end, so the reach of play is judged over several.
+const reach={5:{lo:1,hi:0,top:1,low:0},11:{lo:1,hi:0,top:1,low:0}};
+for(const size of [11,5,11,5,11,5,11,5]){
  start(size);const seen=JSON.parse(run(`(()=>{simulationMode='watch';let out=0,lo=1,hi=0,top=1,low=0;for(let i=0;i<60*70&&state==='playing';i++){updateGame(1/60);for(const p of players)if(p.x<FIELD.l||p.x>FIELD.r||p.y<FIELD.t||p.y>FIELD.b)out++;const x=(ball.x-FIELD.l)/FIELD.w,y=(ball.y-FIELD.t)/FIELD.h;lo=Math.min(lo,x);hi=Math.max(hi,x);top=Math.min(top,y);low=Math.max(low,y);}simulationMode='manual';return JSON.stringify({out,lo,hi,top,low,w:FIELD.w});})()`));
  assert.equal(seen.out,0,'players stay on the pitch');assert.equal(seen.w,size===5?small.w:big.w);
- assert(seen.lo<.25&&seen.hi>.75&&seen.top<.3&&seen.low>.7,'play uses the whole pitch '+JSON.stringify(seen));
+ const r=reach[size];r.lo=Math.min(r.lo,seen.lo);r.hi=Math.max(r.hi,seen.hi);r.top=Math.min(r.top,seen.top);r.low=Math.max(r.low,seen.low);
 }
+for(const r of Object.values(reach))assert(r.lo<.25&&r.hi>.75&&r.top<.3&&r.low>.7,'play uses the whole pitch '+JSON.stringify(reach));
 // Restarts stand on this pitch's own marks.
 for(const size of [5,11])for(const team of ['blue','red'])for(const kind of ['corner','throw','penalty','free-kick','goal-kick','kickoff']){
  start(size);const at={corner:"team==='blue'?FIELD.r:FIELD.l,FIELD.t",throw:'FIELD.cx+90,FIELD.b',penalty:"team==='blue'?FIELD.r-PITCH.spot:FIELD.l+PITCH.spot,FIELD.cy",'free-kick':"team==='blue'?FIELD.r-230:FIELD.l+230,FIELD.cy+60",'goal-kick':"team==='blue'?FIELD.l:FIELD.r,FIELD.cy",kickoff:'FIELD.cx,FIELD.cy'}[kind].replace(/team/g,`'${team}'`);

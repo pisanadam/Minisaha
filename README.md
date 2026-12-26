@@ -107,6 +107,8 @@ Olaylara göre seçilen **3.060 benzersiz replik** vardır. Faul, sarı/kırmız
 
 ### Uygulama olarak yükle ve cihaz ayarları
 
+- **Windows programı ve Android uygulaması:** kaynak ve derleme [`apps/README.md`](apps/README.md) içinde. İkisi de çevrim dışı çalışır.
+
 - Site HTTPS üzerinden açılınca tarayıcı menüsünden **Ana ekrana ekle / Uygulamayı yükle** ile tam ekran uygulama gibi açılır (`manifest.webmanifest`, `icons/`). `sw.js` sayfayı ağdan önce dener, içerik özetli kadro/ses dosyalarını önbellekte tutar; ilk açılıştan sonra hızlı maç ve kariyer internetsiz de açılır. Çevrimiçi maç, profil ve yeni spiker sesleri her zaman ağdan gelir. Eski sürümün dosyaları yeni sayfa yüklenince önbellekten silinir.
 - **Ayarlar → Cihaz:** gol, şut, top kapma, faul ve maç sonunda kısa **titreşim**; maç sürerken **ekranı açık tutma** (Screen Wake Lock); **maç sonu sürprizi** aç/kapa. Destekleyen tarayıcılarda çalışır, ayarlar kaydedilir.
 - **Ayarlar → Başarımlar:** 14 başarım (ilk galibiyet, farklı galibiyet, gol yemeden galibiyet, hat-trick, geri dönüş, penaltı kahramanı, centilmen, 10 maç, çevrimiçi galibiyet, 1100 derece, kupa, şampiyonluk, yükselme, yeni kulüp). Yalnızca bu tarayıcıda saklanır; yenileri maç sonu ekranında gösterilir.
